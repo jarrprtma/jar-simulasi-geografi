@@ -1,0 +1,2561 @@
+html
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Ujian Geografi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            emeraldAtlas: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              600: '#059669',
+              800: '#065f46',
+              900: '#0f4c3a',
+              950: '#082f24',
+            },
+            oceanBlue: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+            },
+            terracotta: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f4f7f5;
+      /* Latar pola garis kontur topografi halus */
+      background-image: url("data:image/svg+xml,%3Csvg width='180' height='180' viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 30 Q 45 10, 90 30 T 180 30 M0 75 Q 50 55, 100 75 T 180 75 M0 120 Q 40 140, 90 120 T 180 120 M0 165 Q 60 145, 110 165 T 180 165' fill='none' stroke='%230f4c3a' stroke-width='0.75' stroke-opacity='0.06'/%3E%3Ccircle cx='135' cy='45' r='22' fill='none' stroke='%230284c7' stroke-width='0.75' stroke-opacity='0.05'/%3E%3Ccircle cx='135' cy='45' r='12' fill='none' stroke='%230284c7' stroke-width='0.75' stroke-opacity='0.05'/%3E%3Ccircle cx='40' cy='135' r='26' fill='none' stroke='%23d97706' stroke-width='0.75' stroke-opacity='0.05'/%3E%3C/svg%3E");
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e9efec;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #9fb5ab;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #0f4c3a;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-emerald-100 selection:text-emerald-950 min-h-screen flex flex-col">
+
+  <!-- Toast Container (Pengganti alert()) -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Custom Confirm Modal (Pengganti confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-7 border border-slate-200 transform transition-all">
+      <div class="flex items-center gap-3.5 mb-3">
+        <div class="w-11 h-11 rounded-2xl bg-terracotta-100 text-terracotta-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 id="confirmTitle" class="text-lg font-extrabold text-slate-900">Konfirmasi Selesai</h3>
+      </div>
+      <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed mb-6">Apakah Anda yakin ingin mengakhiri simulasi dan melihat analisis hasil?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirmCancelBtn" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Lanjut Mengerjakan</button>
+        <button id="confirmOkBtn" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-emeraldAtlas-900 hover:bg-emeraldAtlas-800 shadow-sm transition cursor-pointer">Ya, Selesaikan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. HALAMAN LOBBY (KONFIGURASI & RINGKASAN KISI-KISI)                  -->
+  <!-- ===================================================================== -->
+  <div id="lobbyView" class="flex-1 flex flex-col justify-between">
+    <!-- Top Header -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emeraldAtlas-900 to-oceanBlue-600 text-white flex items-center justify-center shadow-sm">
+            <!-- Compass / Globe Icon -->
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-oceanBlue-600 block">Atlas &amp; Geografi</span>
+            <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">Geografi Kelas XI</h1>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emeraldAtlas-900 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            15 Topik • 50 Soal
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Lobby -->
+    <main class="max-w-6xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+      <!-- Hero Banner Atlas Nusantara -->
+      <div class="bg-gradient-to-br from-emeraldAtlas-950 via-emeraldAtlas-900 to-oceanBlue-700 rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-8">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-xs text-xs font-bold mb-4 border border-white/20 text-amber-200">
+              <span>Kurikulum Merdeka • 3 Bab Utama • 15 Indikator Kisi-Kisi</span>
+            </div>
+            <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight mb-3 leading-tight">
+              Simulasi Geografi Kelas XI — Kisi-Kisi Belajar Siswa (50 Soal)
+            </h2>
+            <p class="text-emerald-100/90 text-sm sm:text-base leading-relaxed mb-6 max-w-2xl">
+              Uji penguasaan materi posisi strategis Indonesia, keanekaragaman flora-fauna dunia &amp; Nusantara, hingga pengelolaan sumber daya alam berkelanjutan lengkap dengan peta skematis dan ilustrasi vektor interaktif.
+            </p>
+            <div class="flex flex-wrap gap-3 text-xs sm:text-sm font-semibold">
+              <div class="bg-white/10 backdrop-blur-xs px-4 py-2 rounded-xl border border-white/15 flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>Waktu Ujian: <strong>90 Menit</strong></span>
+              </div>
+              <div class="bg-white/10 backdrop-blur-xs px-4 py-2 rounded-xl border border-white/15 flex items-center gap-2">
+                <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>5 Soal Berilustrasi Peta &amp; Diagram</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Decorative Compass Rose SVG -->
+          <div class="hidden lg:flex lg:col-span-4 justify-center items-center">
+            <svg class="w-48 h-48 text-white/15" viewBox="0 0 200 200" fill="none">
+              <circle cx="100" cy="100" r="90" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4"/>
+              <circle cx="100" cy="100" r="68" stroke="currentColor" stroke-width="1.5"/>
+              <polygon points="100,12 114,86 188,100 114,114 100,188 86,114 12,100 86,86" fill="currentColor" opacity="0.35"/>
+              <polygon points="100,32 108,92 168,100 108,108 100,168 92,108 32,100 92,92" fill="#f59e0b" opacity="0.55"/>
+              <circle cx="100" cy="100" r="10" fill="#ffffff" opacity="0.8"/>
+              <text x="95" y="25" fill="#fef3c7" font-size="12" font-weight="bold">U</text>
+              <text x="96" y="184" fill="#fef3c7" font-size="12" font-weight="bold">S</text>
+              <text x="176" y="104" fill="#fef3c7" font-size="12" font-weight="bold">T</text>
+              <text x="15" y="104" fill="#fef3c7" font-size="12" font-weight="bold">B</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ringkasan 3 Bab & 3 Bentuk Soal -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Sebaran 3 Bab Kisi-Kisi -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-emeraldAtlas-900">Cakupan 15 Topik Kisi-Kisi Geografi XI</h3>
+            <span class="text-xs font-bold text-slate-400">3 Bab</span>
+          </div>
+          <div class="space-y-3">
+            <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 flex items-start gap-3.5">
+              <span class="px-2.5 py-1 rounded-xl bg-emeraldAtlas-900 text-white font-extrabold text-xs shrink-0">BAB 1</span>
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">Posisi Strategis Indonesia &amp; Potensi SDA (Topik 1–6)</h4>
+                <p class="text-xs text-slate-600 mt-1">Letak astronomis, geografis, geologis, batas wilayah &amp; laut, Poros Maritim/ALKI/Tol Laut, serta tata kelola SDA &amp; perdagangan.</p>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-sky-50/60 border border-sky-200/80 flex items-start gap-3.5">
+              <span class="px-2.5 py-1 rounded-xl bg-oceanBlue-600 text-white font-extrabold text-xs shrink-0">BAB 2</span>
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">Flora dan Fauna di Indonesia &amp; Dunia (Topik 7–11)</h4>
+                <p class="text-xs text-slate-600 mt-1">Faktor persebaran (klimatik/relief), bioma dunia &amp; sabana NTT, kawasan Wallace, Garis Wallace-Weber, konservasi satwa, &amp; P4GN.</p>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80 flex items-start gap-3.5">
+              <span class="px-2.5 py-1 rounded-xl bg-terracotta-600 text-white font-extrabold text-xs shrink-0">BAB 3</span>
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">Pengelolaan Sumber Daya Alam Berkelanjutan (Topik 12–15)</h4>
+                <p class="text-xs text-slate-600 mt-1">Kehutanan kayu &amp; non-kayu, perairan laut &amp; IUU Fishing, penggolongan barang tambang (Gol. A, B, C), serta SDGs &amp; silvofishery.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sebaran 3 Bentuk Soal -->
+        <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-emeraldAtlas-900 mb-4">Struktur &amp; Bentuk Soal</h3>
+            <div class="space-y-3">
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-oceanBlue-100 text-oceanBlue-700 font-extrabold text-sm flex items-center justify-center">35</div>
+                  <div>
+                    <h4 class="font-bold text-slate-900 text-sm">Bagian A — Pilihan Ganda Biasa</h4>
+                    <p class="text-xs text-slate-500">No. 1–35 • Pilihan tunggal A–E</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-terracotta-100 text-terracotta-700 font-extrabold text-sm flex items-center justify-center">8</div>
+                  <div>
+                    <h4 class="font-bold text-slate-900 text-sm">Bagian B — Pilihan Ganda Kompleks</h4>
+                    <p class="text-xs text-slate-500">No. 36–43 • Multi-pilih (checkbox)</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emeraldAtlas-900 font-extrabold text-sm flex items-center justify-center">7</div>
+                  <div>
+                    <h4 class="font-bold text-slate-900 text-sm">Bagian C — Benar / Salah</h4>
+                    <p class="text-xs text-slate-500">No. 44–50 • Evaluasi pernyataan</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
+            <span>Skala Penilaian Otomatis</span>
+            <span class="font-bold text-emeraldAtlas-900">0 – 100 Poin</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel Konfigurasi Simulasi -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm">
+        <h3 class="text-lg font-extrabold text-slate-900 mb-6 flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emeraldAtlas-900 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          </span>
+          Pengaturan Mode Simulasi &amp; Latihan
+        </h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-7">
+          <!-- Kolom 1: Mode Pengerjaan -->
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">1. Pilih Mode</label>
+            <div class="space-y-2.5" id="modeOptionGroup">
+              <label data-mode="exam" class="cursor-pointer block p-3.5 rounded-2xl border-2 border-emeraldAtlas-900 bg-emerald-50/40 transition">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-slate-900 text-sm">Mode Ujian (Timer 90 Menit)</span>
+                  <span class="w-4 h-4 rounded-full border-4 border-emeraldAtlas-900 bg-white"></span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Simulasi CBT sesungguhnya. Pembahasan tampil setelah selesai.</p>
+              </label>
+
+              <label data-mode="practice" class="cursor-pointer block p-3.5 rounded-2xl border-2 border-slate-200 hover:border-slate-300 bg-white transition">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-slate-900 text-sm">Mode Latihan (Cek Instan)</span>
+                  <span class="w-4 h-4 rounded-full border-2 border-slate-300 bg-white"></span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Cek kunci &amp; pembahasan langsung di setiap nomor soal.</p>
+              </label>
+            </div>
+          </div>
+
+          <!-- Kolom 2: Cakupan Bab -->
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">2. Cakupan Materi</label>
+            <select id="babFilterSelect" class="w-full p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:border-emeraldAtlas-900">
+              <option value="ALL">Semua Bab (Lengkap 50 Soal)</option>
+              <option value="BAB 1">Khusus Bab 1: Posisi Strategis &amp; Potensi SDA (17 Soal)</option>
+              <option value="BAB 2">Khusus Bab 2: Flora &amp; Fauna Indonesia-Dunia (17 Soal)</option>
+              <option value="BAB 3">Khusus Bab 3: Pengelolaan SDA Berkelanjutan (16 Soal)</option>
+            </select>
+            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+              Pilih <strong>Semua Bab</strong> untuk mengerjakan lengkap 50 butir (No. 1–35 PG Biasa, No. 36–43 PG Kompleks, No. 44–50 Benar/Salah).
+            </p>
+          </div>
+
+          <!-- Kolom 3: Urutan & Identitas -->
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">3. Urutan &amp; Nama Peserta</label>
+              <label class="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50/70 cursor-pointer select-none">
+                <input type="checkbox" id="shuffleCheckbox" class="w-4 h-4 accent-emeraldAtlas-900 rounded cursor-pointer" />
+                <span class="text-xs sm:text-sm font-bold text-slate-800">Acak Urutan Soal</span>
+              </label>
+            </div>
+
+            <div>
+              <input type="text" id="studentNameInput" placeholder="Nama Siswa / Kelas (Opsional)" class="w-full px-4 py-3 rounded-2xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emeraldAtlas-900 focus:border-emeraldAtlas-900" />
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="text-xs text-slate-500">
+            Progres tersimpan otomatis di memori browser selama sesi berlangsung.
+          </div>
+          <button id="startExamBtn" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-emeraldAtlas-900 to-oceanBlue-600 hover:from-emeraldAtlas-800 hover:to-oceanBlue-700 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-900/20 transition flex items-center justify-center gap-2.5 cursor-pointer">
+            <span>Mulai Mengerjakan Soal</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="py-5 text-center text-xs text-slate-500 border-t border-slate-200/80 bg-white/80">
+      Simulasi Geografi Kelas XI — Kisi-Kisi Belajar Siswa (50 Soal) • Atlas &amp; Geografi Nusantara
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. AREA KERJA SOAL (CBT INTERACTIVE WORKSPACE)                        -->
+  <!-- ===================================================================== -->
+  <div id="examView" class="hidden flex-1 flex-col min-h-screen">
+    <!-- Sticky Header -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Left: Brand + Progress -->
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="backToLobbyBtn" title="Kembali ke Pengaturan" class="w-9 h-9 rounded-xl bg-emeraldAtlas-900 hover:bg-emeraldAtlas-800 text-white flex items-center justify-center font-extrabold text-xs shrink-0 transition cursor-pointer">
+            GEO
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="headerModeBadge" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-50 text-emeraldAtlas-900 border border-emerald-200">MODE UJIAN</span>
+              <span id="headerProgressText" class="text-xs font-bold text-slate-700 truncate">Terjawab: 0/50</span>
+            </div>
+            <div class="w-32 sm:w-52 h-2 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
+              <div id="headerProgressBar" class="h-full bg-gradient-to-r from-emeraldAtlas-900 to-oceanBlue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Timer + Drawer Mobile + Finish -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div id="timerBox" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs sm:text-sm font-extrabold text-slate-800 tabular-nums">
+            <svg class="w-4 h-4 text-oceanBlue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span id="timerDisplay">90:00</span>
+          </div>
+
+          <button id="openMobileNavBtn" class="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer" title="Navigasi Nomor Soal">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          </button>
+
+          <button id="finishExamBtn" class="px-3.5 sm:px-4 py-2 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer">
+            Selesai
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Workspace Grid -->
+    <div class="max-w-7xl mx-auto w-full flex-1 px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Kolom Kiri: Kartu Soal Utama -->
+      <main class="lg:col-span-8 flex flex-col gap-5">
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <!-- Meta Header Soal -->
+          <div class="bg-slate-50/90 border-b border-slate-200/80 px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="qNumberBadge" class="px-3.5 py-1 rounded-xl bg-emeraldAtlas-900 text-white font-extrabold text-sm">
+                Soal No. 1
+              </span>
+              <span id="qBabBadge" class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emeraldAtlas-900 border border-emerald-200 font-bold text-xs">
+                BAB 1
+              </span>
+              <span id="qTypeBadge" class="px-3 py-1 rounded-xl bg-oceanBlue-50 text-oceanBlue-700 border border-oceanBlue-200 font-bold text-xs">
+                Pilihan Ganda Biasa
+              </span>
+            </div>
+            <span id="qTopicBadge" class="px-3 py-1 rounded-xl bg-amber-50 text-terracotta-700 border border-amber-200/80 font-bold text-xs">
+              Topik 1: Letak Astronomis Indonesia
+            </span>
+          </div>
+
+          <!-- Banner Instruksi Khusus (PG Kompleks & Benar/Salah) -->
+          <div id="qInstructionBanner" class="hidden px-5 sm:px-7 py-3 border-b text-xs sm:text-sm font-bold flex items-center gap-2.5"></div>
+
+          <!-- Isi Stimulus, SVG Ilustrasi, Pertanyaan, & Opsi -->
+          <div class="p-5 sm:p-7">
+            <div id="qStimulusArea" class="space-y-4 mb-6"></div>
+            <div id="qOptionsArea" class="space-y-3"></div>
+
+            <!-- Mode Latihan: Tombol Cek & Pembahasan Instan -->
+            <div id="practiceControlArea" class="hidden mt-6 pt-5 border-t border-slate-100">
+              <button id="checkAnswerBtn" class="px-5 py-2.5 rounded-xl bg-oceanBlue-50 hover:bg-oceanBlue-100 text-oceanBlue-700 font-extrabold text-sm border border-oceanBlue-200 transition inline-flex items-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>Cek Kunci &amp; Pembahasan</span>
+              </button>
+              <div id="practiceFeedbackBox" class="hidden mt-4 p-4 sm:p-5 rounded-2xl border"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigasi Bawah -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <button id="prevBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none text-slate-700 font-bold text-sm transition flex items-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+            <span>Sebelumnya</span>
+          </button>
+
+          <button id="flagBtn" class="px-4 py-2.5 rounded-xl border-2 border-terracotta-300 bg-terracotta-50 hover:bg-terracotta-100 text-terracotta-700 font-bold text-sm transition flex items-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
+            <span id="flagBtnText">Tandai Ragu-ragu</span>
+          </button>
+
+          <button id="nextBtn" class="px-5 py-2.5 rounded-xl bg-emeraldAtlas-900 hover:bg-emeraldAtlas-800 text-white font-bold text-sm shadow-xs transition flex items-center gap-2 cursor-pointer">
+            <span id="nextBtnText">Selanjutnya</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </main>
+
+      <!-- Kolom Kanan: Panel Navigator 50 Nomor Dikelompokkan per Bentuk Soal -->
+      <aside id="navDrawerBackdrop" class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs hidden lg:static lg:block lg:bg-transparent lg:backdrop-blur-none lg:col-span-4">
+        <div class="fixed right-0 top-0 bottom-0 w-84 max-w-[88vw] bg-white lg:static lg:w-full lg:max-w-none lg:rounded-3xl lg:border lg:border-slate-200/90 lg:shadow-sm p-5 flex flex-col h-full lg:h-auto lg:sticky lg:top-22 overflow-y-auto">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+            <div>
+              <h3 class="font-extrabold text-slate-900 text-sm">Peta Navigasi Soal</h3>
+              <p class="text-xs text-slate-500">Dikelompokkan per bentuk soal</p>
+            </div>
+            <button id="closeMobileNavBtn" class="lg:hidden p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <!-- Legend Status -->
+          <div class="grid grid-cols-2 gap-2 text-[11px] font-semibold text-slate-600 mb-4 bg-slate-50 p-3 rounded-2xl border border-slate-100">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-emerald-600 inline-block"></span>
+              <span>Terjawab (<strong id="countAnswered">0</strong>)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span>
+              <span>Ragu-ragu (<strong id="countFlagged">0</strong>)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-white border border-slate-300 inline-block"></span>
+              <span>Kosong (<strong id="countUnanswered">50</strong>)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm ring-2 ring-oceanBlue-600 bg-sky-50 inline-block"></span>
+              <span>Aktif</span>
+            </div>
+          </div>
+
+          <!-- Grouped Question Grids -->
+          <div id="groupedNavContainer" class="space-y-4 mb-5">
+            <!-- Diisi dinamis oleh JS -->
+          </div>
+
+          <button id="sidebarFinishBtn" class="mt-auto w-full py-3 rounded-2xl bg-terracotta-600 hover:bg-terracotta-700 text-white font-extrabold text-sm transition shadow-sm cursor-pointer">
+            Kumpulkan &amp; Lihat Analisis
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. HALAMAN LAPORAN HASIL & ANALISIS KISI-KISI                         -->
+  <!-- ===================================================================== -->
+  <div id="resultView" class="hidden flex-1 flex-col">
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emeraldAtlas-900 text-white flex items-center justify-center font-extrabold text-sm">
+            ✓
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold text-slate-900">Laporan Hasil &amp; Analisis Kisi-Kisi Geografi XI</h1>
+            <p id="resultStudentLabel" class="text-xs text-slate-500">Peserta Simulasi</p>
+          </div>
+        </div>
+        <button id="restartExamBtn" class="px-4 py-2 rounded-xl bg-emeraldAtlas-900 hover:bg-emeraldAtlas-800 text-white text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer">
+          Ulangi / Pilih Bab
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto w-full px-4 sm:px-6 py-8 space-y-8">
+      <!-- Top Analytics Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Main Score Card -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-emeraldAtlas-950 via-emeraldAtlas-900 to-oceanBlue-700 rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col justify-between">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-amber-200 text-xs font-bold mb-4">
+              Capaian Skor Simulasi
+            </span>
+            <div class="flex items-baseline gap-2">
+              <span id="finalScoreValue" class="text-5xl sm:text-6xl font-extrabold tracking-tight">0</span>
+              <span class="text-xl text-emerald-200 font-bold">/ 100</span>
+            </div>
+            <p id="finalPredicateText" class="mt-2.5 text-sm text-emerald-100 font-medium leading-relaxed"></p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 mt-8 pt-6 border-t border-white/15 text-center">
+            <div class="bg-white/10 rounded-2xl p-3">
+              <span id="statCorrectCount" class="block text-xl font-extrabold text-emerald-300">0</span>
+              <span class="text-[11px] text-emerald-100">Benar</span>
+            </div>
+            <div class="bg-white/10 rounded-2xl p-3">
+              <span id="statWrongCount" class="block text-xl font-extrabold text-rose-300">0</span>
+              <span class="text-[11px] text-emerald-100">Salah/Kosong</span>
+            </div>
+            <div class="bg-white/10 rounded-2xl p-3">
+              <span id="statTimeSpent" class="block text-xl font-extrabold text-amber-300">00:00</span>
+              <span class="text-[11px] text-emerald-100">Durasi</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bar Charts: Akurasi per Bab & per Bentuk Soal -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm flex flex-col justify-between gap-6">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 mb-3.5">Akurasi Penguasaan per Bab Kisi-Kisi</h3>
+            <div id="babBreakdownContainer" class="space-y-3.5"></div>
+          </div>
+
+          <div class="pt-5 border-t border-slate-100">
+            <h3 class="text-base font-extrabold text-slate-900 mb-3.5">Akurasi per Bentuk Soal</h3>
+            <div id="typeBreakdownContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rekomendasi Topik yang Perlu Diperkuat -->
+      <div id="weakTopicsCard" class="bg-white rounded-3xl p-6 sm:p-7 border border-amber-200 shadow-xs">
+        <div class="flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-2xl bg-terracotta-100 text-terracotta-700 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+          </div>
+          <div class="flex-1">
+            <h3 class="text-base font-extrabold text-slate-900">Rekomendasi Topik Kisi-Kisi untuk Pendalaman</h3>
+            <p id="weakTopicsSubtitle" class="text-xs sm:text-sm text-slate-600 mt-1 mb-3"></p>
+            <div id="weakTopicsList" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Review & Pembahasan -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Ulasan &amp; Pembahasan Mendalam</h2>
+        <div class="flex flex-wrap gap-2" id="reviewFilterGroup">
+          <button data-filter="all" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-emeraldAtlas-900 text-white transition cursor-pointer">Semua Soal</button>
+          <button data-filter="wrong" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Salah / Kosong</button>
+          <button data-filter="flagged" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Ragu-ragu</button>
+          <button data-filter="BAB 1" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Bab 1</button>
+          <button data-filter="BAB 2" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Bab 2</button>
+          <button data-filter="BAB 3" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Bab 3</button>
+        </div>
+      </div>
+
+      <!-- Daftar Kartu Review -->
+      <div id="reviewListContainer" class="space-y-5"></div>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- BANK ILUSTRASI SVG KUSTOM & 50 SOAL KISI-KISI GEOGRAFI XI             -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * 5 ILUSTRASI SVG KUSTOM BERKUALITAS TINGGI SESUAI KISI-KISI
+     */
+    const SVG_ILLUSTRATIONS = {
+      // 1. Gajah Asia/Sumatera (Topik 9 - Kawasan Oriental)
+      elephant: `
+        <div class="my-3 p-4 rounded-2xl bg-gradient-to-b from-emerald-50 to-amber-50/60 border border-emerald-200/80 flex flex-col items-center">
+          <svg class="w-full max-w-sm h-48" viewBox="0 0 360 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Latar Hutan Tropis -->
+            <rect width="360" height="190" rx="16" fill="#ecfdf5"/>
+            <path d="M0 155 Q 90 142, 180 155 T 360 155 L 360 190 L 0 190 Z" fill="#a7f3d0"/>
+            <circle cx="55" cy="48" r="26" fill="#6ee7b7" opacity="0.5"/>
+            <circle cx="82" cy="54" r="20" fill="#34d399" opacity="0.4"/>
+            <rect x="64" y="62" width="7" height="92" rx="3" fill="#065f46" opacity="0.35"/>
+            <!-- Siluet & Detail Gajah Asia/Sumatera (Punggung melengkung, telinga sedang, gading) -->
+            <g transform="translate(85, 28)">
+              <!-- Kaki belakang -->
+              <rect x="36" y="88" width="22" height="44" rx="8" fill="#475569"/>
+              <rect x="64" y="90" width="22" height="42" rx="8" fill="#64748b"/>
+              <!-- Kaki depan -->
+              <rect x="116" y="88" width="22" height="44" rx="8" fill="#475569"/>
+              <rect x="142" y="86" width="22" height="46" rx="8" fill="#64748b"/>
+              <!-- Ekor -->
+              <path d="M26 62 Q 12 78, 16 100" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="16" cy="102" rx="3" ry="6" fill="#1e293b"/>
+              <!-- Badan Gajah Asia (punggung cembung khas) -->
+              <path d="M24 68 C 24 25, 130 22, 152 46 C 175 40, 196 52, 194 74 C 192 92, 184 114, 198 118 C 206 120, 212 112, 208 104 C 216 106, 218 122, 204 127 C 184 132, 174 108, 170 88 L 154 96 L 34 96 Z" fill="#64748b"/>
+              <!-- Kepala & Dahi Berbenjol Khas Gajah Asia -->
+              <circle cx="166" cy="56" r="24" fill="#64748b"/>
+              <circle cx="174" cy="42" r="9" fill="#64748b"/>
+              <circle cx="162" cy="42" r="9" fill="#64748b"/>
+              <!-- Telinga Sedang (Khas Gajah Asia, tidak selebar Afrika) -->
+              <path d="M146 44 C 128 40, 124 72, 142 78 C 152 80, 156 64, 152 48 Z" fill="#475569"/>
+              <path d="M145 49 C 134 47, 132 68, 142 72" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+              <!-- Gading Putih Melengkung -->
+              <path d="M180 74 Q 204 82, 218 68 Q 206 88, 178 82 Z" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+              <!-- Mata -->
+              <circle cx="177" cy="54" r="3" fill="#0f172a"/>
+              <circle cx="178" cy="53" r="1" fill="#ffffff"/>
+              <!-- Garis lipatan belalai -->
+              <path d="M182 88 Q 188 87, 192 89 M181 97 Q 187 96, 191 98" stroke="#475569" stroke-width="1.5" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <span class="text-xs font-bold text-emeraldAtlas-900 mt-1">Gambar 1: Spesies Mamalia Besar Hutan Tropis (Gajah Asia / <em>Elephas maximus</em>)</span>
+        </div>
+      `,
+
+      // 2. Koala di Dahan Eucalyptus (Topik 9 - Kawasan Australis)
+      koala: `
+        <div class="my-3 p-4 rounded-2xl bg-gradient-to-b from-sky-50 to-emerald-50/70 border border-sky-200/80 flex flex-col items-center">
+          <svg class="w-full max-w-sm h-48" viewBox="0 0 360 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="360" height="190" rx="16" fill="#f0f9ff"/>
+            <!-- Dahan Pohon Eucalyptus -->
+            <path d="M25 148 Q 160 112, 335 76" stroke="#78350f" stroke-width="14" stroke-linecap="round"/>
+            <path d="M225 98 Q 255 62, 295 44" stroke="#78350f" stroke-width="8" stroke-linecap="round"/>
+            <!-- Daun Eucalyptus -->
+            <ellipse cx="298" cy="40" rx="16" ry="7" transform="rotate(-25 298 40)" fill="#059669"/>
+            <ellipse cx="272" cy="48" rx="15" ry="6" transform="rotate(-55 272 48)" fill="#10b981"/>
+            <ellipse cx="315" cy="58" rx="15" ry="6" transform="rotate(15 315 58)" fill="#047857"/>
+            <ellipse cx="64" cy="126" rx="14" ry="6" transform="rotate(-35 64 126)" fill="#10b981"/>
+            <!-- Ilustrasi Koala Memeluk Dahan -->
+            <g transform="translate(115, 28)">
+              <!-- Badan berbulu abu-abu -->
+              <ellipse cx="65" cy="78" rx="28" ry="34" transform="rotate(-14 65 78)" fill="#94a3b8"/>
+              <ellipse cx="70" cy="80" rx="16" ry="22" transform="rotate(-14 70 80)" fill="#e2e8f0"/>
+              <!-- Lengan & Kaki memeluk dahan -->
+              <path d="M78 64 Q 106 68, 102 86 Q 96 94, 80 86" fill="#64748b"/>
+              <path d="M56 96 Q 86 102, 84 116 Q 76 122, 56 112" fill="#64748b"/>
+              <!-- Telinga Bulat Berbulu Lebat Khas Koala -->
+              <circle cx="38" cy="34" r="16" fill="#94a3b8"/>
+              <circle cx="38" cy="34" r="10" fill="#f1f5f9"/>
+              <circle cx="92" cy="28" r="16" fill="#94a3b8"/>
+              <circle cx="92" cy="28" r="10" fill="#f1f5f9"/>
+              <!-- Kepala Koala -->
+              <circle cx="65" cy="40" r="24" fill="#94a3b8"/>
+              <!-- Hidung Hitam Oval Besar Khas Koala -->
+              <ellipse cx="68" cy="44" rx="6.5" ry="9" fill="#1e293b"/>
+              <ellipse cx="66" cy="41" rx="2" ry="3" fill="#64748b"/>
+              <!-- Mata -->
+              <circle cx="54" cy="37" r="3" fill="#0f172a"/>
+              <circle cx="80" cy="35" r="3" fill="#0f172a"/>
+              <circle cx="55" cy="36" r="1" fill="#ffffff"/>
+              <circle cx="81" cy="34" r="1" fill="#ffffff"/>
+            </g>
+          </svg>
+          <span class="text-xs font-bold text-oceanBlue-700 mt-1">Gambar 2: Hewan Marsupial Berkantung Pemakan Daun Eucalyptus (Koala)</span>
+        </div>
+      `,
+
+      // 3. Peta Skematis Garis Wallace & Garis Weber (Topik 10)
+      wallaceWeber: `
+        <div class="my-3 p-4 rounded-2xl bg-sky-50/70 border border-sky-200 flex flex-col items-center">
+          <svg class="w-full max-w-xl h-56" viewBox="0 0 560 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="560" height="220" rx="14" fill="#e0f2fe"/>
+            <!-- Zona Wilayah Warna Latar -->
+            <rect x="0" y="0" width="215" height="220" fill="#d1fae5" opacity="0.55"/>
+            <rect x="215" y="0" width="145" height="220" fill="#fef3c7" opacity="0.55"/>
+            <rect x="360" y="0" width="200" height="220" fill="#dbeafe" opacity="0.65"/>
+
+            <!-- Pulau Sumatera -->
+            <path d="M25 65 L 85 125 L 72 138 L 14 78 Z" fill="#059669" stroke="#064e3b" stroke-width="1.5"/>
+            <text x="28" y="118" fill="#064e3b" font-size="10" font-weight="bold">Sumatera</text>
+
+            <!-- Pulau Jawa -->
+            <path d="M88 152 L 172 162 L 170 174 L 86 164 Z" fill="#059669" stroke="#064e3b" stroke-width="1.5"/>
+            <text x="115" y="185" fill="#064e3b" font-size="10" font-weight="bold">Jawa</text>
+
+            <!-- Pulau Kalimantan -->
+            <path d="M125 48 L 185 42 L 202 82 L 178 115 L 128 112 L 118 78 Z" fill="#059669" stroke="#064e3b" stroke-width="1.5"/>
+            <text x="135" y="84" fill="#ffffff" font-size="10" font-weight="bold">Kalimantan</text>
+
+            <!-- Pulau Sulawesi (Zona Peralihan) -->
+            <path d="M242 62 L 285 58 L 282 72 L 262 76 L 275 106 L 260 112 L 252 88 L 238 110 L 228 102 L 242 78 Z" fill="#d97706" stroke="#78350f" stroke-width="1.5"/>
+            <text x="236" y="126" fill="#78350f" font-size="10" font-weight="bold">Sulawesi</text>
+
+            <!-- Kepulauan Nusa Tenggara -->
+            <path d="M185 166 L 208 168 L 206 175 L 184 173 Z" fill="#059669"/>
+            <path d="M224 168 L 312 170 L 310 178 L 222 176 Z" fill="#d97706"/>
+            <text x="234" y="191" fill="#78350f" font-size="9" font-weight="bold">Nusa Tenggara</text>
+
+            <!-- Kepulauan Maluku -->
+            <circle cx="332" cy="82" r="9" fill="#d97706"/>
+            <circle cx="342" cy="112" r="11" fill="#d97706"/>
+            <text x="316" y="135" fill="#78350f" font-size="9" font-weight="bold">Maluku</text>
+
+            <!-- Pulau Papua (Zona Australis) -->
+            <path d="M398 84 L 448 92 L 515 104 L 515 154 L 452 146 L 424 118 L 392 104 Z" fill="#0284c7" stroke="#0c4a6e" stroke-width="1.5"/>
+            <text x="448" y="128" fill="#ffffff" font-size="11" font-weight="bold">Papua</text>
+
+            <!-- GARIS WALLACE (Antara Kalimantan-Sulawesi & Bali-Lombok) -->
+            <path d="M225 18 Q 214 95, 214 198" stroke="#dc2626" stroke-width="3" stroke-dasharray="7 4"/>
+            <rect x="166" y="12" width="96" height="20" rx="6" fill="#dc2626"/>
+            <text x="176" y="25" fill="#ffffff" font-size="10" font-weight="bold">Garis Wallace</text>
+
+            <!-- GARIS WEBER (Antara Maluku-Papua) -->
+            <path d="M368 18 Q 362 110, 355 198" stroke="#1d4ed8" stroke-width="3" stroke-dasharray="7 4"/>
+            <rect x="322" y="12" width="90" height="20" rx="6" fill="#1d4ed8"/>
+            <text x="334" y="25" fill="#ffffff" font-size="10" font-weight="bold">Garis Weber</text>
+
+            <!-- Label Zona Bawah -->
+            <text x="42" y="210" fill="#065f46" font-size="11" font-weight="800">TIPE ASIATIS (BARAT)</text>
+            <text x="234" y="210" fill="#92400e" font-size="11" font-weight="800">PERALIHAN (WALLACEA)</text>
+            <text x="392" y="210" fill="#0369a1" font-size="11" font-weight="800">TIPE AUSTRALIS (TIMUR)</text>
+          </svg>
+          <span class="text-xs font-bold text-slate-700 mt-1">Gambar 3: Peta Skematis Pembagian Fauna Indonesia oleh Garis Wallace dan Garis Weber</span>
+        </div>
+      `,
+
+      // 4. Peta Buta Pulau Kalimantan dengan Titik Tambang (Topik 14)
+      kalimantanMining: `
+        <div class="my-3 p-4 rounded-2xl bg-amber-50/60 border border-amber-200 flex flex-col items-center">
+          <svg class="w-full max-w-md h-52" viewBox="0 0 420 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="210" rx="14" fill="#e0f2fe"/>
+            <!-- Arah Mata Angin -->
+            <g transform="translate(36, 36)">
+              <circle cx="0" cy="0" r="16" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+              <polygon points="0,-12 4,0 0,-3 -4,0" fill="#dc2626"/>
+              <polygon points="0,12 4,0 0,3 -4,0" fill="#64748b"/>
+              <text x="-4" y="-18" fill="#0f172a" font-size="10" font-weight="bold">U</text>
+            </g>
+            <!-- Siluet Pulau Kalimantan (Peta Buta) -->
+            <path d="M135 55 L 185 45 L 235 24 L 272 34 L 298 68 L 284 96 L 268 122 L 264 158 L 222 166 L 178 156 L 136 154 L 114 128 L 122 92 Z" fill="#a7f3d0" stroke="#065f46" stroke-width="2.5"/>
+            <!-- Garis batas wilayah utara (Malaysia/Brunei) tipis -->
+            <path d="M122 92 Q 165 82, 205 64 Q 242 52, 276 58" stroke="#047857" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+            <!-- Titik Penanda Lokasi Tambang (Kutai/Samarinda, Tarakan/Balikpapan, Banjarmasin/Kotabaru) -->
+            <!-- Titik X1: Kalimantan Timur (Samarinda / Kutai) -->
+            <circle cx="256" cy="96" r="9" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+            <text x="269" y="94" fill="#0f172a" font-size="10" font-weight="800">Titik X (Cekungan Kutai)</text>
+            <text x="269" y="106" fill="#475569" font-size="9" font-weight="600">Komoditas Utama (?)</text>
+
+            <!-- Titik Y: Tarakan / Bunyu (Kalimantan Utara) -->
+            <circle cx="254" cy="52" r="8" fill="#d97706" stroke="#ffffff" stroke-width="2"/>
+            <text x="266" y="54" fill="#78350f" font-size="10" font-weight="800">Titik Y (Tarakan)</text>
+
+            <!-- Titik Z: Tanjung / Kotabaru (Kalimantan Selatan) -->
+            <circle cx="242" cy="144" r="8" fill="#1e293b" stroke="#ffffff" stroke-width="2"/>
+            <text x="254" y="148" fill="#0f172a" font-size="10" font-weight="800">Titik Z (Kotabaru)</text>
+
+            <text x="152" y="188" fill="#0369a1" font-size="11" font-weight="bold">Laut Jawa</text>
+            <text x="305" y="130" fill="#0369a1" font-size="11" font-weight="bold">Selat Makassar</text>
+          </svg>
+          <span class="text-xs font-bold text-slate-700 mt-1">Gambar 4: Peta Buta Pulau Kalimantan dengan Sebaran Titik Cekungan Tambang Strategis</span>
+        </div>
+      `,
+
+      // 5. Diagram Silvofishery (Topik 15 - Tambak Ramah Lingkungan & Hutan Bakau)
+      silvofishery: `
+        <div class="my-3 p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex flex-col items-center">
+          <svg class="w-full max-w-lg h-48" viewBox="0 0 480 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="480" height="190" rx="14" fill="#f0f9ff"/>
+            <!-- Area Daratan / Pematang Tambak -->
+            <rect x="0" y="128" width="480" height="62" fill="#d6d3d1"/>
+            <!-- Kolam Tambak Air Payau -->
+            <rect x="45" y="112" width="275" height="44" rx="6" fill="#38bdf8" opacity="0.75"/>
+            <!-- Laut Lepas di Kanan -->
+            <path d="M355 108 Q 415 100, 480 112 L 480 190 L 355 190 Z" fill="#0284c7"/>
+            <text x="392" y="152" fill="#ffffff" font-size="11" font-weight="bold">Laut Lepas</text>
+
+            <!-- Sabuk Hutan Bakau (Mangrove) di Pematang & Tepi Pantai -->
+            <g transform="translate(65, 58)">
+              <!-- Akar tunjang mangrove -->
+              <path d="M22 54 L 10 72 M22 54 L 22 74 M22 54 L 34 72" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="22" cy="36" r="22" fill="#059669"/>
+              <circle cx="10" cy="42" r="14" fill="#10b981"/>
+              <circle cx="34" cy="42" r="14" fill="#047857"/>
+            </g>
+
+            <g transform="translate(312, 54)">
+              <!-- Sabuk Hijau Penahan Ombak -->
+              <path d="M24 56 L 10 78 M24 56 L 24 80 M24 56 L 38 78" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="24" cy="36" r="24" fill="#065f46"/>
+              <circle cx="10" cy="44" r="15" fill="#059669"/>
+              <circle cx="38" cy="44" r="15" fill="#10b981"/>
+            </g>
+
+            <!-- Ikan & Udang di dalam Kolam Tambak -->
+            <ellipse cx="155" cy="134" rx="14" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+            <polygon points="141,134 133,129 133,139" fill="#d97706"/>
+            <ellipse cx="235" cy="138" rx="14" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+            <polygon points="221,138 213,133 213,143" fill="#d97706"/>
+
+            <!-- Panah Penahan Abrasi Ombak -->
+            <path d="M405 94 L 368 94" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="364,94 373,89 373,99" fill="#f59e0b"/>
+            <text x="366" y="82" fill="#b45309" font-size="10" font-weight="800">Redam Ombak</text>
+
+            <!-- Label Diagram -->
+            <text x="115" y="102" fill="#065f46" font-size="11" font-weight="800">Vegetasi Mangrove (Biofilter)</text>
+            <text x="132" y="174" fill="#1e293b" font-size="11" font-weight="800">Kolam Budidaya Tambak (Silvofishery)</text>
+          </svg>
+          <span class="text-xs font-bold text-emeraldAtlas-900 mt-1">Gambar 5: Skema Sistem Tambak Ramah Lingkungan Terintegrasi Hutan Bakau (Silvofishery)</span>
+        </div>
+      `
+    };
+
+    /**
+     * BANK DATA 50 SOAL LENGKAP BERDASARKAN 15 TOPIK KISI-KISI GEOGRAFI KELAS XI
+     * - No. 1–35  : Pilihan Ganda Biasa ('pg') -> answer: index 0..4
+     * - No. 36–43 : Pilihan Ganda Kompleks ('complex') -> answer: array of indices
+     * - No. 44–50 : Benar / Salah ('tf') -> answer: true | false
+     */
+    const QUESTIONS_BANK = [
+      // ==================== BAGIAN A: PILIHAN GANDA BIASA (NO. 1–35) ====================
+      {
+        no: 1,
+        bab: 'BAB 1',
+        topicNo: 1,
+        topic: 'Topik 1: Letak Astronomis Indonesia',
+        type: 'pg',
+        stimulus: 'Secara astronomis, wilayah Indonesia terletak pada koordinat **6°LU – 11°LS** dan **95°BT – 141°BT**. Posisi lintang tersebut menempatkan seluruh kepulauan Indonesia berada tepat di kawasan khatulistiwa.',
+        question: 'Ciri iklim utama di Indonesia yang diakibatkan langsung oleh letak lintang astronomis tersebut adalah ....',
+        options: [
+          'Mengalami empat musim berbeda dengan fluktuasi suhu tahunan yang ekstrem',
+          'Beriklim tropis dengan suhu udara rata-rata hangat, curah hujan tinggi, dan penyinaran matahari sekitar 12 jam per hari',
+          'Didominasi iklim gurun kering karena angin pasat bertiup sepanjang tahun tanpa uap air',
+          'Memiliki kelembapan udara sangat rendah dan hujan hanya turun pada musim dingin',
+          'Mengalami fenomena matahari tengah malam (midnight sun) pada bulan Juni hingga Agustus'
+        ],
+        answer: 1,
+        explanation: 'Letak astronomis Indonesia di sekitar garis khatulistiwa (6°LU–11°LS) menyebabkan Indonesia beriklim tropis basah dengan karakteristik suhu hangat sepanjang tahun (26°C–28°C), curah hujan tinggi, serta lama penyinaran matahari konstan sekitar 12 jam setiap hari.'
+      },
+      {
+        no: 2,
+        bab: 'BAB 1',
+        topicNo: 1,
+        topic: 'Topik 1: Letak Astronomis Indonesia',
+        type: 'pg',
+        stimulus: 'Penyinaran matahari yang melimpah sepanjang tahun serta tingginya curah hujan di wilayah beriklim tropis memberikan keuntungan ekologis dan ekonomis bagi Indonesia.',
+        question: 'Dampak positif kondisi iklim tropis tersebut bagi sektor pertanian dan keanekaragaman hayati di Indonesia adalah ....',
+        options: [
+          'Aktivitas bercocok tanam hanya dapat dilakukan selama tiga bulan dalam setahun',
+          'Tanaman pertanian dapat tumbuh subur sepanjang tahun dan mendukung tingginya keanekaragaman flora-fauna hutan hujan tropis',
+          'Seluruh wilayah daratan berubah menjadi padang rumput sabana yang miskin spesies tumbuhan',
+          'Lahan pertanian tidak memerlukan sistem irigasi maupun pemupukan organik sama sekali',
+          'Hanya tanaman berdaun jarum (konifer) yang mampu bertahan hidup di dataran rendah'
+        ],
+        answer: 1,
+        explanation: 'Sinar matahari dan ketersediaan air hujan sepanjang tahun memungkinkan petani melakukan budidaya pertanian lintas musim serta menciptakan ekosistem hutan hujan tropis yang kaya akan keanekaragaman hayati (megabiodiversity).'
+      },
+      {
+        no: 3,
+        bab: 'BAB 1',
+        topicNo: 1,
+        topic: 'Topik 1: Letak Astronomis Indonesia',
+        type: 'pg',
+        stimulus: 'Rentang bujur Indonesia sepanjang **46° (95°BT – 141°BT)** membagi wilayah Indonesia menjadi tiga zona waktu resmi (WIB, WITA, dan WIT) yang masing-masing berpatokan pada meridian standar **105°BT, 120°BT, dan 135°BT**.',
+        question: 'Apabila sebuah siaran langsung pertandingan olahraga dari Jakarta (WIB) dimulai pukul **19.30 WIB**, maka masyarakat di Kota Makassar (WITA) dan Kota Jayapura (WIT) akan menyaksikan siaran tersebut pada pukul ....',
+        options: [
+          '18.30 WITA dan 17.30 WIT',
+          '20.00 WITA dan 20.30 WIT',
+          '20.30 WITA dan 21.30 WIT',
+          '21.30 WITA dan 22.30 WIT',
+          '19.30 WITA dan 20.30 WIT'
+        ],
+        answer: 2,
+        explanation: 'Setiap selisih 15° bujur setara dengan perbedaan waktu 1 jam ke arah timur lebih awal. WITA (120°BT) lebih cepat 1 jam dari WIB (105°BT) menjadi 20.30 WITA, sedangkan WIT (135°BT) lebih cepat 2 jam dari WIB menjadi 21.30 WIT.'
+      },
+      {
+        no: 4,
+        bab: 'BAB 1',
+        topicNo: 2,
+        topic: 'Topik 2: Letak Geografis Indonesia',
+        type: 'pg',
+        stimulus: 'Secara geografis, Indonesia berada pada posisi silang dunia (*cross position*), yakni diapit oleh dua benua (**Benua Asia** dan **Benua Australia**) serta dua samudra (**Samudra Hindia** dan **Samudra Pasifik**).',
+        question: 'Keuntungan strategis utama dari letak geografis posisi silang tersebut bagi perekonomian dan perdagangan Indonesia adalah ....',
+        options: [
+          'Indonesia terisolasi dari jalur pelayaran internasional sehingga bebas dari persaingan dagang',
+          'Menjadi titik persimpangan jalur pelayaran dan perdagangan internasional yang ramai sehingga berpotensi menjadi pusat logistik dan jasa maritim',
+          'Seluruh kapal asing wajib membongkar seluruh muatannya secara gratis di pelabuhan Indonesia',
+          'Indonesia tidak memerlukan kerja sama ekspor-impor dengan negara-negara tetangga',
+          'Arus laut di seluruh perairan Nusantara selalu tenang tanpa gelombang sepanjang tahun'
+        ],
+        answer: 1,
+        explanation: 'Posisi silang antara dua benua dan dua samudra menjadikan perairan Indonesia sebagai urat nadi pelayaran niaga global (menghubungkan Asia Timur, Asia Selatan, Timur Tengah, Eropa, dan Australia), membuka peluang besar di sektor perdagangan, kepelabuhanan, dan jasa maritim.'
+      },
+      {
+        no: 5,
+        bab: 'BAB 1',
+        topicNo: 2,
+        topic: 'Topik 2: Letak Geografis Indonesia',
+        type: 'pg',
+        stimulus: 'Posisi Indonesia di antara Benua Asia dan Benua Australia memicu pergerakan angin muson yang berganti arah setiap enam bulan sekali akibat perbedaan tekanan udara di kedua benua tersebut.',
+        question: 'Pengaruh **Angin Muson Barat** yang bertiup dari Benua Asia menuju Benua Australia pada periode Oktober hingga April bagi wilayah Indonesia adalah ....',
+        options: [
+          'Terjadinya musim kemarau panjang di sebagian besar wilayah Indonesia bagian barat',
+          'Membawa banyak uap air dari Samudra Pasifik dan Laut Cina Selatan sehingga memicu musim hujan di sebagian besar wilayah Indonesia',
+          'Menurunkan suhu udara di pulau Jawa hingga di bawah titik beku',
+          'Menghentikan seluruh aktivitas penangkapan ikan di perairan Samudra Hindia',
+          'Menyebabkan kekeringan ekstrem di Pulau Sumatera dan Kalimantan'
+        ],
+        answer: 1,
+        explanation: 'Pada Oktober–April, matahari berada di belahan bumi selatan sehingga tekanan udara di Asia tinggi dan di Australia rendah. Angin Muson Barat melewati perairan luas (Laut Cina Selatan dan Samudra Hindia) membawa banyak uap air yang menimbulkan musim hujan di Indonesia.'
+      },
+      {
+        no: 6,
+        bab: 'BAB 1',
+        topicNo: 3,
+        topic: 'Topik 3: Letak Geologis Indonesia',
+        type: 'pg',
+        stimulus: 'Secara geologis, wilayah Indonesia merupakan tempat pertemuan tiga lempeng tektonik besar dunia (**Lempeng Indo-Australia, Lempeng Eurasia, dan Lempeng Pasifik**) serta dilalui jalur pegunungan api aktif *Ring of Fire*.',
+        question: 'Dampak positif kondisi geologis tersebut bagi kesuburan lahan dan ketersediaan sumber daya alam di Indonesia adalah ....',
+        options: [
+          'Bebas sepenuhnya dari ancaman bencana gempa bumi tektonik maupun tsunami',
+          'Menghasilkan tanah vulkanik yang sangat subur dari abu letusan gunung api serta kaya akan berbagai jenis barang tambang mineral dan energi',
+          'Seluruh wilayah pulau di Indonesia memiliki topografi dataran rendah yang rata',
+          'Tidak ditemukan sesar aktif maupun cekungan sedimen di dasar laut Nusantara',
+          'Air tanah di sekitar pegunungan tidak pernah mengandung mineral alami'
+        ],
+        answer: 1,
+        explanation: 'Meskipun meningkatkan kerawanan gempa bumi dan erupsi, aktivitas tektonik dan vulkanik di pertemuan 3 lempeng menghasilkan material abu vulkanik yang menyuburkan tanah (tanah andosol/vulkanis) serta membentuk jebakan mineral logam dan energi.'
+      },
+      {
+        no: 7,
+        bab: 'BAB 1',
+        topicNo: 3,
+        topic: 'Topik 3: Letak Geologis Indonesia',
+        type: 'pg',
+        stimulus: 'Banyaknya jajaran gunung api aktif di sepanjang busur Sumatera, Jawa, Nusa Tenggara, hingga Sulawesi menyimpan cadangan uap panas alami di bawah permukaan bumi.',
+        question: 'Potensi sumber daya energi terbarukan yang memanfaatkan panas alami dari dalam bumi tersebut untuk pembangkit listrik ramah lingkungan dikenal dengan istilah ....',
+        options: [
+          'Energi Biomassa (Biofuel)',
+          'Energi Panas Bumi (Geothermal)',
+          'Energi Pasang Surut (Tidal Energy)',
+          'Energi Batu Bara Cair (Liquefaction)',
+          'Energi Nuklir Fisi'
+        ],
+        answer: 1,
+        explanation: 'Energi panas bumi (*geothermal*) adalah energi terbarukan yang berasal dari panas di dalam kerak bumi akibat aktivitas magmatik/vulkanik. Indonesia memiliki sekitar 40% cadangan panas bumi dunia yang bersih dan rendah emisi karbon.'
+      },
+      {
+        no: 8,
+        bab: 'BAB 1',
+        topicNo: 4,
+        topic: 'Topik 4: Batas Wilayah & Karakteristik Laut',
+        type: 'pg',
+        stimulus: 'Sebagai negara kepulauan terbesar di dunia, Indonesia memiliki batas wilayah maritim dengan sepuluh negara tetangga serta batas wilayah daratan secara langsung di tiga pulau besar.',
+        question: 'Tiga negara yang memiliki perbatasan **daratan secara langsung** dengan wilayah Republik Indonesia adalah ....',
+        options: [
+          'Malaysia, Singapura, dan Filipina',
+          'Malaysia, Timor Leste, dan Papua Nugini',
+          'Thailand, Brunei Darussalam, dan Australia',
+          'Timor Leste, Australia, dan Selandia Baru',
+          'Papua Nugini, Filipina, dan Vietnam'
+        ],
+        answer: 1,
+        explanation: 'Indonesia berbatasan darat langsung dengan 3 negara: (1) Malaysia di Pulau Kalimantan, (2) Papua Nugini di Pulau Papua, dan (3) Timor Leste di Pulau Timor.'
+      },
+      {
+        no: 9,
+        bab: 'BAB 1',
+        topicNo: 4,
+        topic: 'Topik 4: Batas Wilayah & Karakteristik Laut',
+        type: 'pg',
+        stimulus: 'Dalam mempelajari karakteristik wilayah Indonesia, penting untuk membedakan kenampakan perairan laut/pesisir dengan kenampakan perairan darat.',
+        question: 'Manakah pasangan pengelompokan kenampakan **perairan laut** dan **perairan darat** yang paling tepat di bawah ini?',
+        options: [
+          'Perairan laut: sungai dan rawa | Perairan darat: selat dan teluk',
+          'Perairan laut: selat, teluk, dan laut pedalaman | Perairan darat: sungai, danau, dan rawa',
+          'Perairan laut: danau vulkanik dan gletser | Perairan darat: tanjung dan samudra',
+          'Perairan laut: waduk dan rawa gambut | Perairan darat: selat dan palung laut',
+          'Perairan laut: mata air dan sungai bawah tanah | Perairan darat: teluk dan laguna'
+        ],
+        answer: 1,
+        explanation: 'Selat (laut sempit di antara dua pulau), teluk (laut yang menjorok ke daratan), dan laut pedalaman merupakan bagian perairan laut, sedangkan sungai, danau, dan rawa merupakan bagian perairan darat.'
+      },
+      {
+        no: 10,
+        bab: 'BAB 1',
+        topicNo: 4,
+        topic: 'Topik 4: Batas Wilayah & Karakteristik Laut',
+        type: 'pg',
+        stimulus: 'Perairan Nusantara memiliki beberapa selat sempit berstatus *choke points* yang menjadi jalur pelayaran vital bagi kapal-kapal niaga dan tanker internasional.',
+        question: 'Tiga selat strategis di wilayah perairan Indonesia yang menjadi jalur utama perdagangan dunia adalah ....',
+        options: [
+          'Selat Sunda, Selat Makassar, dan Selat Lombok',
+          'Selat Gibraltar, Selat Hormuz, dan Selat Bosporus',
+          'Selat Bering, Selat Dover, dan Selat Cook',
+          'Selat Taiwan, Selat Korea, dan Selat Tsugaru',
+          'Selat Bass, Selat Torres, dan Selat Magellan'
+        ],
+        answer: 0,
+        explanation: 'Selat Sunda, Selat Makassar, dan Selat Lombok (bersama Selat Malaka) merupakan selat-selat strategis di Indonesia yang menjadi jalur perlintasan pelayaran internasional dari Samudra Hindia ke Samudra Pasifik dan sebaliknya.'
+      },
+      {
+        no: 11,
+        bab: 'BAB 1',
+        topicNo: 5,
+        topic: 'Topik 5: Poros Maritim, ALKI, & Tol Laut',
+        type: 'pg',
+        stimulus: 'Sebagai negara kepulauan (*archipelagic state*) berdasarkan UNCLOS 1982, Indonesia menetapkan tiga Alur Laut Kepulauan Indonesia (ALKI) sebagai jalur lintas damai kapal dan pesawat asing.',
+        question: 'Rute pelayaran **ALKI I** yang melintasi bagian barat perairan Indonesia dari selatan ke utara secara berurutan adalah ....',
+        options: [
+          'Selat Lombok – Selat Makassar – Laut Sulawesi',
+          'Selat Sunda – Selat Karimata – Laut Natuna – Laut Cina Selatan',
+          'Laut Timor – Laut Banda – Laut Maluku – Samudra Pasifik',
+          'Selat Bali – Laut Jawa – Selat Madura',
+          'Selat Ombai – Laut Sawu – Samudra Hindia'
+        ],
+        answer: 1,
+        explanation: 'ALKI I melayani pelayaran dari Samudra Hindia menuju Laut Cina Selatan melalui Selat Sunda, Selat Karimata, dan Laut Natuna, serta diawasi ketat oleh TNI AL dan Bakamla guna menjaga kedaulatan nasional.'
+      },
+      {
+        no: 12,
+        bab: 'BAB 1',
+        topicNo: 5,
+        topic: 'Topik 5: Poros Maritim, ALKI, & Tol Laut',
+        type: 'pg',
+        stimulus: 'Pemerintah menyelenggarakan program **Tol Laut** berupa jaringan transportasi kapal logistik terjadwal yang menghubungkan pelabuhan-pelabuhan utama di Indonesia barat hingga kawasan tertinggal di Indonesia timur.',
+        question: 'Tujuan utama penyelenggaraan program Tol Laut tersebut adalah ....',
+        options: [
+          'Membangun jalan bebas hambatan (jalan tol) di atas permukaan laut antarpulau',
+          'Memperlancar konektivitas distribusi logistik sehingga mengurangi kesenjangan (disparitas) harga barang antara Indonesia barat dan timur',
+          'Menggantikan seluruh fungsi transportasi udara untuk perjalanan penumpang jarak jauh',
+          'Membatasi kapal-kapal nelayan tradisional agar tidak melaut di zona ekonomi eksklusif',
+          'Memusatkan seluruh kegiatan industri manufaktur hanya di Pulau Jawa'
+        ],
+        answer: 1,
+        explanation: 'Tol Laut bukan jalan fisik di atas laut, melainkan konsep konektivitas angkutan laut bersubsidi yang berlayar rutin dan terjadwal untuk menjamin ketersediaan barang serta menekan tingginya harga logistik di wilayah Indonesia timur.'
+      },
+      {
+        no: 13,
+        bab: 'BAB 1',
+        topicNo: 6,
+        topic: 'Topik 6: Tata Kelola SDA & Perdagangan',
+        type: 'pg',
+        stimulus: 'Indonesia memiliki kekayaan sumber daya alam yang melimpah, mulai dari hasil tambang, hutan, hingga perikanan laut yang menjadi modal pembangunan nasional.',
+        question: 'Prinsip tata kelola sumber daya alam yang baik (*good governance*) agar kekayaan alam memberikan kemakmuran merata bagi seluruh rakyat adalah ....',
+        options: [
+          'Pemberian izin eksploitasi secara tertutup tanpa melibatkan pengawasan publik',
+          'Pengelolaan yang bersih, transparan, akuntabel, bebas dari praktik korupsi, serta memperhatikan kelestarian lingkungan',
+          'Penjualan seluruh bahan mentah tambang secara besar-besaran tanpa pengolahan nilai tambah',
+          'Penghapusan kewajiban analisis mengenai dampak lingkungan (AMDAL) bagi perusahaan besar',
+          'Pemusatan keuntungan hasil tambang hanya untuk kepentingan pihak swasta asing'
+        ],
+        answer: 1,
+        explanation: 'Tata kelola SDA yang bersih, transparan, akuntabel, dan bebas korupsi mencegah kebocoran penerimaan negara (royalti/pajak) sekaligus menjamin keadilan antargenerasi.'
+      },
+      {
+        no: 14,
+        bab: 'BAB 1',
+        topicNo: 6,
+        topic: 'Topik 6: Tata Kelola SDA & Perdagangan',
+        type: 'pg',
+        stimulus: 'Dalam memasarkan komoditas unggulan sumber daya alam ke pasar global, pelaku usaha ekspor-impor sering menghadapi berbagai hambatan transaksi lintas negara.',
+        question: 'Manakah di antara hal berikut yang termasuk **faktor penghambat** dalam perdagangan internasional?',
+        options: [
+          'Kemajuan teknologi informasi dan sistem pembayaran digital lintas negara',
+          'Perbedaan mata uang antarnegara serta fluktuasi nilai tukar (kurs), kebijakan proteksi tarif impor, dan konflik keamanan',
+          'Perbedaan ketersediaan sumber daya alam dan iklim antarnegara',
+          'Keinginan suatu negara untuk memenuhi kebutuhan barang yang tidak diproduksi di dalam negeri',
+          'Kerja sama kawasan perdagangan bebas antarnegara anggota ASEAN'
+        ],
+        answer: 1,
+        explanation: 'Perbedaan mata uang antarnegara (yang memerlukan konversi kurs), kebijakan proteksionisme (tarif bea masuk tinggi/kuota impor), birokrasi yang rumit, dan ketidakstabilan keamanan merupakan penghambat perdagangan internasional.'
+      },
+      {
+        no: 15,
+        bab: 'BAB 2',
+        topicNo: 7,
+        topic: 'Topik 7: Faktor Persebaran Flora dan Fauna',
+        type: 'pg',
+        stimulus: 'Persebaran flora dan fauna di permukaan bumi tidak merata karena dipengaruhi oleh empat faktor utama: klimatik, edafik, fisiografis (relief), dan biotik.',
+        question: 'Unsur-unsur dalam **faktor klimatik** yang menjadi penentu utama variasi jenis vegetasi dan persebaran fauna di berbagai belahan bumi adalah ....',
+        options: [
+          'Tekstur tanah, kadar humus, dan tingkat keasaman (pH) tanah',
+          'Suhu udara, kelembapan, curah hujan, intensitas sinar matahari, dan angin',
+          'Kemiringan lereng, ketinggian tempat, dan arah hadap lereng pegunungan',
+          'Aktivitas penebangan hutan oleh manusia dan perburuan satwa liar',
+          'Jenis batuan induk pembentuk lapisan litosfer di suatu wilayah'
+        ],
+        answer: 1,
+        explanation: 'Faktor klimatik berkaitan dengan kondisi iklim dan cuaca, meliputi suhu udara, kelembapan, curah hujan, intensitas cahaya matahari, dan angin yang secara langsung menentukan adaptasi tumbuhan dan hewan.'
+      },
+      {
+        no: 16,
+        bab: 'BAB 2',
+        topicNo: 7,
+        topic: 'Topik 7: Faktor Persebaran Flora dan Fauna',
+        type: 'pg',
+        stimulus: 'Menurut klasifikasi iklim Junghuhn, ketinggian tempat (relief) berbanding terbalik dengan suhu udara; semakin tinggi suatu wilayah dataran tinggi, suhu udaranya semakin sejuk.',
+        question: 'Tanaman perkebunan bernilai ekonomi tinggi yang sangat cocok dibudidayakan pada zona iklim sejuk di dataran tinggi (ketinggian 600–1.500 meter mdpl) adalah ....',
+        options: [
+          'Kelapa sawit, bakau, dan nipah',
+          'Kopi, teh, dan kina',
+          'Tebu, jagung, dan kapas',
+          'Kaktus, kurma, dan akasia berduri',
+          'Padi pasang surut dan sagu rawa'
+        ],
+        answer: 1,
+        explanation: 'Berdasarkan pembagian zona ketinggian dan iklim (fisiografis & klimatik), wilayah dataran tinggi bersuhu sejuk (600–1.500 m mdpl) ideal untuk budidaya tanaman perkebunan seperti kopi, teh, kina, dan sayuran.'
+      },
+      {
+        no: 17,
+        bab: 'BAB 2',
+        topicNo: 8,
+        topic: 'Topik 8: Persebaran Bioma di Dunia & Indonesia',
+        type: 'pg',
+        stimulus: 'Di kawasan lingkar kutub utara (Arktik) dengan musim dingin yang sangat panjang, suhu membeku, dan tanah bawah yang membeku abadi (*permafrost*), pepohonan tinggi tidak dapat tumbuh.',
+        question: 'Bioma yang terbentuk di lingkungan ekstrem tersebut dan didominasi oleh vegetasi lumut (*mosses*), lumut kerak (*lichens*), serta semak kerdil adalah ....',
+        options: [
+          'Bioma Taiga',
+          'Bioma Tundra',
+          'Bioma Stepa',
+          'Bioma Hutan Gugur',
+          'Bioma Sabana'
+        ],
+        answer: 1,
+        explanation: 'Bioma Tundra ("dataran tanpa pohon") terletak di kawasan beriklim dingin sekitar lingkar kutub dan puncak gunung tinggi, dengan vegetasi dominan lumut kerak (*reindeer moss*) dan lumut gambut.'
+      },
+      {
+        no: 18,
+        bab: 'BAB 2',
+        topicNo: 8,
+        topic: 'Topik 8: Persebaran Bioma di Dunia & Indonesia',
+        type: 'pg',
+        stimulus: 'Suatu bioma memiliki curah hujan sangat rendah (< 250 mm/tahun), tingkat penguapan sangat tinggi, serta perbedaan suhu siang dan malam yang sangat mencolok.',
+        question: 'Ciri adaptasi vegetasi yang khas pada **Bioma Gurun** untuk bertahan hidup dalam kondisi tersebut adalah ....',
+        options: [
+          'Memiliki daun lebar dan tipis untuk mempercepat penguapan air',
+          'Didominasi tumbuhan xerofit berdaun kecil atau termodifikasi menjadi duri, berbatang tebal penyimpan air, serta berakar sangat panjang (seperti kaktus)',
+          'Membentuk kanopi berlapis-lapis dengan banyak tumbuhan epifit dan liana',
+          'Menggugurkan seluruh daunnya menjelang datangnya musim salju',
+          'Tumbuh mengapung di atas permukaan air tawar yang tergenang'
+        ],
+        answer: 1,
+        explanation: 'Tumbuhan gurun bersifat *xerofit* (tahan kering), memiliki lapisan kutikula lilin tebal, daun berbentuk duri untuk menekan transpirasi, jaringan spons penyimpan air, dan akar panjang menjangkau air tanah dalam.'
+      },
+      {
+        no: 19,
+        bab: 'BAB 2',
+        topicNo: 8,
+        topic: 'Topik 8: Persebaran Bioma di Dunia & Indonesia',
+        type: 'pg',
+        stimulus: 'Di bagian tenggara kepulauan Indonesia terdapat wilayah dengan musim kemarau yang lebih panjang dan curah hujan tahunan lebih rendah dibandingkan wilayah barat, membentuk bentang alam padang rumput yang diselingi pepohonan perdu.',
+        question: 'Lokasi bioma **Sabana** di Indonesia yang sangat mendukung aktivitas peternakan hewan besar (seperti sapi, kuda, dan kerbau) adalah ....',
+        options: [
+          'Dataran rendah pantai timur Sumatera',
+          'Wilayah Nusa Tenggara (NTT dan NTB)',
+          'Cekungan Sungai Kapuas di Kalimantan Barat',
+          'Pegunungan Jayawijaya di Papua Tengah',
+          'Kawasan pesisir utara Pulau Jawa'
+        ],
+        answer: 1,
+        explanation: 'Bioma Sabana di Indonesia tersebar luas di Nusa Tenggara Timur (Pulau Sumba, Timor, Flores) dan sebagian NTB akibat iklim tropis kering (tipe Aw), menjadikannya sentra peternakan hewan besar.'
+      },
+      {
+        no: 20,
+        bab: 'BAB 2',
+        topicNo: 9,
+        topic: 'Topik 9: Pembagian Kawasan Fauna Dunia (Wallace)',
+        type: 'pg',
+        stimulus: 'Perhatikan ilustrasi vektor fauna khas berikut ini:',
+        svgKey: 'elephant',
+        question: 'Berdasarkan pembagian kawasan persebaran fauna dunia menurut Alfred Russel Wallace, fauna pada gambar di atas merupakan fauna khas kawasan ....',
+        options: [
+          'Neartik (Amerika Utara)',
+          'Neotropik (Amerika Selatan)',
+          'Oriental (Asia Selatan dan Asia Tenggara)',
+          'Paleartik (Eropa dan Asia Utara)',
+          'Australis (Australia dan Papua)'
+        ],
+        answer: 2,
+        explanation: 'Gajah Asia/Sumatera (*Elephas maximus*) merupakan mamalia besar ikonik dari kawasan **Oriental** (meliputi India, Asia Selatan, Asia Tenggara, hingga Indonesia bagian barat).'
+      },
+      {
+        no: 21,
+        bab: 'BAB 2',
+        topicNo: 9,
+        topic: 'Topik 9: Pembagian Kawasan Fauna Dunia (Wallace)',
+        type: 'pg',
+        stimulus: 'Perhatikan ilustrasi vektor fauna khas berikut ini:',
+        svgKey: 'koala',
+        question: 'Berdasarkan klasifikasi kawasan biogeografi dunia Alfred Russel Wallace, hewan berkantung (marsupial) pada gambar di atas termasuk ke dalam kawasan ....',
+        options: [
+          'Ethiopian',
+          'Australis',
+          'Neotropik',
+          'Oriental',
+          'Neartik'
+        ],
+        answer: 1,
+        explanation: 'Koala (*Phascolarctos cinereus*) adalah mamalia berkantung (marsupial) herbivora pemakan daun eucalyptus yang berasal dari kawasan **Australis** (meliputi Benua Australia, Selandia Baru, Papua, dan Kepulauan Maluku bagian timur).'
+      },
+      {
+        no: 22,
+        bab: 'BAB 2',
+        topicNo: 9,
+        topic: 'Topik 9: Pembagian Kawasan Fauna Dunia (Wallace)',
+        type: 'pg',
+        stimulus: 'Pada tahun 1876, naturalis asal Inggris **Alfred Russel Wallace** membagi wilayah persebaran fauna di permukaan bumi menjadi enam kawasan utama (*zoogeographical regions*) berdasarkan kesamaan sejarah evolusi dan penghalang geografis.',
+        question: 'Keenam kawasan pembagian fauna dunia menurut Alfred Russel Wallace secara lengkap adalah ....',
+        options: [
+          'Asiatis, Peralihan, Australis, Wallacea, Sunda, dan Sahul',
+          'Neartik, Neotropik, Australis, Oriental, Paleartik, dan Ethiopian',
+          'Tropis, Subtropis, Sedang, Dingin, Kutub, dan Pegunungan',
+          'Eurasia, Indo-Australia, Pasifik, Atlantik, Arktik, dan Antartika',
+          'Tundra, Taiga, Sabana, Stepa, Gurun, dan Hutan Hujan'
+        ],
+        answer: 1,
+        explanation: 'Enam kawasan fauna dunia menurut Alfred Russel Wallace adalah: (1) Paleartik, (2) Neartik, (3) Neotropik, (4) Ethiopian (Afrotropik), (5) Oriental, dan (6) Australis.'
+      },
+      {
+        no: 23,
+        bab: 'BAB 2',
+        topicNo: 10,
+        topic: 'Topik 10: Persebaran Flora-Fauna Indonesia & Konservasi',
+        type: 'pg',
+        stimulus: 'Perhatikan peta skematis pembagian wilayah persebaran fauna di Indonesia berikut:',
+        svgKey: 'wallaceWeber',
+        question: 'Berdasarkan peta skematis tersebut, fungsi **Garis Wallace** dan **Garis Weber** dalam membagi tipe fauna di Indonesia adalah ....',
+        options: [
+          'Garis Wallace memisahkan fauna tipe Asiatis (barat) dengan Peralihan, sedangkan Garis Weber memisahkan fauna tipe Peralihan dengan Australis (timur)',
+          'Garis Wallace memisahkan zona waktu WIB dan WITA, sedangkan Garis Weber memisahkan WITA dan WIT',
+          'Garis Wallace membatasi wilayah hutan hujan tropis, sedangkan Garis Weber membatasi bioma tundra',
+          'Garis Wallace memisahkan pulau berpenduduk padat, sedangkan Garis Weber memisahkan pulau kosong',
+          'Garis Wallace memisahkan iklim muson barat, sedangkan Garis Weber memisahkan iklim muson timur'
+        ],
+        answer: 0,
+        explanation: 'Garis Wallace membentang di Selat Makassar hingga Selat Lombok (memisahkan fauna Asiatis di Paparan Sunda dengan zona Peralihan/Wallacea), sedangkan Garis Weber membentang di sebelah timur Maluku/Nusa Tenggara (memisahkan zona Peralihan dengan fauna Australis di Paparan Sahul).'
+      },
+      {
+        no: 24,
+        bab: 'BAB 2',
+        topicNo: 10,
+        topic: 'Topik 10: Persebaran Flora-Fauna Indonesia & Konservasi',
+        type: 'pg',
+        stimulus: 'Wilayah Wallacea (zona Peralihan) memiliki tingkat endemisitas satwa yang sangat tinggi karena terisolasi secara geografis dari Paparan Sunda maupun Paparan Sahul sejak jutaan tahun silam.',
+        question: 'Contoh fauna endemik Indonesia yang hidup secara alami di hutan Pulau Sulawesi (zona Peralihan) dan memiliki taring melengkung mencuat ke atas adalah ....',
+        options: [
+          'Harimau Sumatera dan Badak Bercula Satu',
+          'Babirusa dan Anoa',
+          'Cenderawasih dan Kasuari',
+          'Orang Utan dan Bekantan',
+          'Komodo dan Jalak Bali'
+        ],
+        answer: 1,
+        explanation: 'Babirusa (*Babyrousa babyrussa*) dan Anoa (*Bubalus depressicornis*) adalah mamalia endemik khas Pulau Sulawesi (zona Peralihan) yang tidak ditemukan secara alami di wilayah lain di dunia.'
+      },
+      {
+        no: 25,
+        bab: 'BAB 2',
+        topicNo: 10,
+        topic: 'Topik 10: Persebaran Flora-Fauna Indonesia & Konservasi',
+        type: 'pg',
+        stimulus: 'Dalam beberapa tahun terakhir, kasus masuknya kawanan gajah liar ke area perkebunan dan permukiman warga di Sumatera sering menimbulkan kerugian ekonomi maupun ancaman keselamatan kedua belah pihak.',
+        question: 'Faktor penyebab utama terjadinya konflik antara manusia dan gajah liar tersebut adalah ....',
+        options: [
+          'Populasi gajah liar meningkat drastis hingga jutaan ekor dalam waktu singkat',
+          'Penyempitan dan fragmentasi habitat alami akibat alih fungsi hutan menjadi lahan perkebunan, pertanian, dan permukiman yang memutus jalur jelajah gajah',
+          'Gajah liar lebih menyukai tinggal di jalan raya dibandingkan di dalam kawasan hutan',
+          'Berhentinya curah hujan secara permanen di seluruh Pulau Sumatera',
+          'Tidak adanya tumbuhan rumput sama sekali di taman nasional'
+        ],
+        answer: 1,
+        explanation: 'Alih fungsi dan fragmentasi hutan (deforestasi) menyebabkan menyempitnya ruang hidup (*home range*) serta terputusnya jalur migrasi tradisional gajah sehingga satwa memasuki area budidaya manusia untuk mencari makan.'
+      },
+      {
+        no: 26,
+        bab: 'BAB 2',
+        topicNo: 11,
+        topic: 'Topik 11: Pencegahan Penyalahgunaan Narkotika (P4GN)',
+        type: 'pg',
+        stimulus: 'Upaya Pencegahan dan Pemberantasan Penyalahgunaan dan Peredaran Gelap Narkotika (P4GN) dilaksanakan melalui dua pendekatan utama, yakni cara **preventif** dan cara **represif**.',
+        question: 'Perbedaan mendasar antara upaya **preventif** dan upaya **represif** dalam program P4GN adalah ....',
+        options: [
+          'Preventif dilakukan melalui penangkapan bandar oleh aparat, sedangkan represif melalui kampanye poster di sekolah',
+          'Preventif merupakan langkah pencegahan sebelum penyalahgunaan terjadi (melalui edukasi, penyuluhan, dan ketahanan remaja), sedangkan represif berupa penindakan hukum tegas terhadap pelaku dan pengedar',
+          'Preventif hanya ditujukan bagi pengedar internasional, sedangkan represif ditujukan bagi pelajar',
+          'Preventif dilakukan setelah seseorang kecanduan berat, sedangkan represif dilakukan sebelum mengenal narkotika',
+          'Preventif dan represif sama-sama berarti memberikan hukuman pidana penjara seumur hidup'
+        ],
+        answer: 1,
+        explanation: 'Upaya **preventif** bersifat pencegahan dini (edukasi bahaya narkoba, penyuluhan di sekolah/masyarakat, kegiatan positif remaja), sedangkan upaya **represif** bersifat penindakan hukum (razia, penyelidikan, penangkapan, dan pemidanaan jaringan pengedar).'
+      },
+      {
+        no: 27,
+        bab: 'BAB 3',
+        topicNo: 12,
+        topic: 'Topik 12: Sumber Daya Kehutanan (Kayu & Non-Kayu)',
+        type: 'pg',
+        stimulus: 'Hutan tanaman industri pinus (*Pinus merkusii*) di Pulau Jawa dan Sumatera tidak hanya dimanfaatkan kayunya, tetapi juga disadap getahnya sebagai Hasil Hutan Bukan Kayu (HHBK) bernilai ekspor.',
+        question: 'Dua produk olahan utama dari hasil penyulingan **getah pinus** yang banyak digunakan dalam industri cat, kertas, sabun, dan pelarut adalah ....',
+        options: [
+          'Lateks dan Karet Remah',
+          'Gondorukem dan Terpentin',
+          'Kopra dan Minyak Kelapa Sawit',
+          'Sagu dan Gula Aren',
+          'Minyak Atsiri dan Briket Arang'
+        ],
+        answer: 1,
+        explanation: 'Penyulingan getah pinus menghasilkan dua komoditas utama: **gondorukem** (berwujud padat kekuningan untuk industri kertas, batik, dan lem) serta **terpentin** (berwujud cair sebagai pelarut cat dan bahan baku parfum/farmasi).'
+      },
+      {
+        no: 28,
+        bab: 'BAB 3',
+        topicNo: 12,
+        topic: 'Topik 12: Sumber Daya Kehutanan (Kayu & Non-Kayu)',
+        type: 'pg',
+        stimulus: 'Hutan hujan tropis di Pulau Kalimantan dan Sumatera menghasilkan berbagai jenis kayu tropis keras berkelas kuat dan awet yang menjadi andalan industri perkayuan nasional.',
+        question: 'Dua jenis kayu konstruksi unggulan yang banyak dihasilkan dari hutan tropis Kalimantan dan Sumatera adalah ....',
+        options: [
+          'Kayu Cendana dan Kayu Eboni',
+          'Kayu Meranti dan Kayu Keruing',
+          'Kayu Bakau dan Kayu Nipah',
+          'Kayu Bambu dan Kayu Rotan',
+          'Kayu Sengon dan Kayu Randu'
+        ],
+        answer: 1,
+        explanation: 'Kayu **Meranti** dan **Keruing** (famili *Dipterocarpaceae*) merupakan jenis kayu pertukangan dan konstruksi unggulan dari hutan tropis basah di Kalimantan dan Sumatera.'
+      },
+      {
+        no: 29,
+        bab: 'BAB 3',
+        topicNo: 12,
+        topic: 'Topik 12: Sumber Daya Kehutanan (Kayu & Non-Kayu)',
+        type: 'pg',
+        stimulus: 'Provinsi Nusa Tenggara Timur (NTT) terkenal sebagai daerah penghasil **kayu cendana** (*Santalum album*) berkualitas tinggi yang memiliki aroma harum khas untuk bahan baku minyak atsiri dan kerajinan.',
+        question: 'Faktor geografis utama yang menyebabkan pohon cendana tumbuh subur dan banyak ditemukan di wilayah Nusa Tenggara Timur adalah ....',
+        options: [
+          'Curah hujan sangat tinggi sepanjang tahun dan tanah rawa gambut yang tergenang',
+          'Kondisi iklim tropis kering dengan musim kemarau panjang serta tanah berkapur yang sesuai dengan sifat pertumbuhan cendana',
+          'Suhu udara dingin bersalju di puncak pegunungan tinggi',
+          'Kadar garam air laut yang sangat tinggi di wilayah pesisir',
+          'Kelembapan udara mencapai 99% tanpa sinar matahari langsung'
+        ],
+        answer: 1,
+        explanation: 'Pohon cendana merupakan tumbuhan yang beradaptasi optimal pada kondisi **iklim kering** (curah hujan relatif rendah dengan musim kemarau tegas) dan tanah berbatu/berkapur seperti di Nusa Tenggara Timur.'
+      },
+      {
+        no: 30,
+        bab: 'BAB 3',
+        topicNo: 13,
+        topic: 'Topik 13: Klasifikasi Perairan Laut & Perikanan',
+        type: 'pg',
+        stimulus: 'Berdasarkan letak geografisnya terhadap daratan benua atau kepulauan, perairan laut diklasifikasikan menjadi laut tepi, laut pertengahan (setengah tertutup), dan laut pedalaman.',
+        question: 'Perbedaan karakteristik antara **laut terbuka** (seperti Laut Banda) dan **laut setengah tertutup** (seperti Laut Merah) yang paling tepat adalah ....',
+        options: [
+          'Laut terbuka tidak memiliki organisme ikan sama sekali, sedangkan laut setengah tertutup penuh terumbu karang',
+          'Laut terbuka memiliki koneksi perairan yang luas dengan samudra sehingga sirkulasi arus bebas, sedangkan laut setengah tertutup dikelilingi daratan dan hanya terhubung ke laut lain melalui selat sempit',
+          'Laut terbuka selalu bersuhu beku sepanjang tahun, sedangkan laut setengah tertutup bersuhu mendidih',
+          'Laut terbuka merupakan perairan air tawar, sedangkan laut setengah tertutup merupakan danau garam',
+          'Laut terbuka hanya terdapat di belahan bumi utara, sedangkan laut setengah tertutup di kutub selatan'
+        ],
+        answer: 1,
+        explanation: 'Laut terbuka (seperti Laut Banda yang terhubung luas ke perairan sekitarnya dan samudra) memiliki pertukaran massa air dan sirkulasi arus yang bebas, sedangkan laut setengah tertutup (*semi-enclosed sea* seperti Laut Merah) dikelilingi daratan dan terhubung melalui celah/selat sempit (Bab el-Mandeb).'
+      },
+      {
+        no: 31,
+        bab: 'BAB 3',
+        topicNo: 13,
+        topic: 'Topik 13: Klasifikasi Perairan Laut & Perikanan',
+        type: 'pg',
+        stimulus: 'Perairan Indonesia bagian barat (Paparan Sunda) didominasi oleh ikan-ikan pelagis kecil dan demersal perairan dangkal, sedangkan perairan Indonesia bagian timur (seperti Laut Banda dan Laut Maluku) kaya akan ikan pelagis besar seperti tuna dan cakalang.',
+        question: 'Faktor utama yang menyebabkan perbedaan jenis ikan antara perairan Indonesia bagian barat dan bagian timur tersebut adalah ....',
+        options: [
+          'Perbedaan warna kapal nelayan yang beroperasi di kedua wilayah',
+          'Perbedaan bentuk/morfologi dan kedalaman dasar laut (laut dangkal paparan benua di barat vs laut dalam palung/cekungan di timur)',
+          'Perbedaan bahasa daerah yang digunakan oleh masyarakat pesisir',
+          'Tidak adanya sinar matahari yang menyinari perairan Indonesia timur',
+          'Larangan total penangkapan ikan di seluruh perairan bagian barat'
+        ],
+        answer: 1,
+        explanation: 'Bentuk/morfologi dasar laut dan kedalaman perairan sangat menentukan habitat ikan: Paparan Sunda merupakan laut dangkal (< 200 m) yang cocok bagi ikan demersal/pelagis kecil, sedangkan laut dalam di Indonesia timur (> 1.000 m) menjadi jalur migrasi ideal ikan pelagis besar seperti tuna sirip kuning dan cakalang.'
+      },
+      {
+        no: 32,
+        bab: 'BAB 3',
+        topicNo: 13,
+        topic: 'Topik 13: Klasifikasi Perairan Laut & Perikanan',
+        type: 'pg',
+        stimulus: 'Praktik pencurian ikan ilegal, tidak dilaporkan, dan tidak diatur (*Illegal, Unreported, and Unregulated / IUU Fishing*) oleh kapal asing maupun domestik merugikan negara hingga puluhan triliun rupiah serta merusak ekosistem laut.',
+        question: 'Langkah strategis paling efektif untuk memberantas praktik *IUU Fishing* sekaligus menjaga kelestarian stok ikan nasional adalah ....',
+        options: [
+          'Memperbolehkan semua kapal asing menangkap ikan dengan pukat harimau tanpa pengawasan',
+          'Menerapkan sistem perizinan tangkap yang transparan, pemantauan kapal berbasis satelit (VMS), patroli laut terpadu, serta penegakan hukum tegas',
+          'Menutup seluruh pelabuhan perikanan nasional agar nelayan tidak melaut',
+          'Menggunakan bahan peledak agar nelayan lokal dapat menangkap ikan lebih cepat',
+          'Menghapus seluruh batas Zona Ekonomi Eksklusif (ZEE) Indonesia'
+        ],
+        answer: 1,
+        explanation: 'Pemberantasan *IUU Fishing* memerlukan tata kelola perizinan yang transparan dan akuntabel, pengawasan teknologi satelit (*Vessel Monitoring System*), patroli keamanan laut, serta sanksi hukum tegas bagi pelanggar.'
+      },
+      {
+        no: 33,
+        bab: 'BAB 3',
+        topicNo: 14,
+        topic: 'Topik 14: Penggolongan & Persebaran Barang Tambang',
+        type: 'pg',
+        stimulus: 'Perhatikan peta buta Pulau Kalimantan dengan penanda wilayah cekungan tambang (Titik X di Cekungan Kutai/Samarinda, Titik Y di Tarakan, dan Titik Z di Kotabaru) berikut ini:',
+        svgKey: 'kalimantanMining',
+        question: 'Berdasarkan peta buta Pulau Kalimantan tersebut, dua komoditas tambang energi utama yang dihasilkan secara melimpah di titik-titik tersebut adalah ....',
+        options: [
+          'Nikel dan Timah Putih',
+          'Batu Bara dan Minyak Bumi (serta Gas Alam)',
+          'Tembaga dan Bijih Besi',
+          'Belerang dan Fosfat',
+          'Marmer dan Batu Apung'
+        ],
+        answer: 1,
+        explanation: 'Pulau Kalimantan (terutama Cekungan Kutai di Kalimantan Timur, Tarakan di Kalimantan Utara, serta Tanjung/Kotabaru di Kalimantan Selatan) merupakan lumbung utama **batu bara** dan **minyak bumi/gas alam** nasional.'
+      },
+      {
+        no: 34,
+        bab: 'BAB 3',
+        topicNo: 14,
+        topic: 'Topik 14: Penggolongan & Persebaran Barang Tambang',
+        type: 'pg',
+        stimulus: 'Indonesia memiliki salah satu tambang mineral logam terbesar di dunia yang dikelola di kawasan pegunungan tinggi wilayah timur Indonesia.',
+        question: 'Daerah penghasil komoditas tambang **tembaga** (beserta mineral ikutan emas dan perak) terbesar di Indonesia yang terletak di kawasan **Grasberg** berada di Provinsi ....',
+        options: [
+          'Kalimantan Tengah',
+          'Sulawesi Tenggara',
+          'Papua Tengah (Kabupaten Mimika)',
+          'Bangka Belitung',
+          'Nusa Tenggara Barat'
+        ],
+        answer: 2,
+        explanation: 'Tambang Grasberg yang terletak di Kabupaten Mimika, Provinsi Papua Tengah (dahulu bagian dari Provinsi Papua) merupakan salah satu tambang tembaga dan emas terbesar di dunia.'
+      },
+      {
+        no: 35,
+        bab: 'BAB 3',
+        topicNo: 15,
+        topic: 'Topik 15: Pembangunan Berkelanjutan (SDGs) & Konservasi',
+        type: 'pg',
+        stimulus: 'Dalam mendukung tujuan pembangunan berkelanjutan (*SDGs* poin 15: Ekosistem Daratan), Indonesia menetapkan sejumlah taman nasional sebagai kawasan pelestarian alam dan pusat rehabilitasi satwa langka.',
+        question: '**Taman Nasional Tanjung Puting** yang terkenal di dunia sebagai pusat konservasi dan habitat alami **orang utan** serta **bekantan** terletak di Provinsi ....',
+        options: [
+          'Kalimantan Barat',
+          'Kalimantan Tengah',
+          'Kalimantan Timur',
+          'Sumatera Utara',
+          'Sulawesi Utara'
+        ],
+        answer: 1,
+        explanation: 'Taman Nasional Tanjung Puting (termasuk situs legendaris Camp Leakey) terletak di Kabupaten Kotawaringin Barat dan Seruyan, Provinsi **Kalimantan Tengah**, menjadi pusat konservasi orang utan Kalimantan (*Pongo pygmaeus*) dan bekantan (*Nasalis larvatus*).'
+      },
+
+      // ==================== BAGIAN B: PILIHAN GANDA KOMPLEKS (NO. 36–43) ====================
+      {
+        no: 36,
+        bab: 'BAB 1',
+        topicNo: 2,
+        topic: 'Topik 2: Letak Geografis Indonesia',
+        type: 'complex',
+        stimulus: 'Selain memberikan keuntungan ekonomi sebagai jalur perdagangan dunia, letak geografis Indonesia pada posisi silang antara dua benua dan dua samudra juga membawa sejumlah kerawanan atau dampak negatif yang harus diwaspadai.',
+        question: 'Pilih semua pernyataan yang merupakan **dampak negatif** dari letak geografis posisi silang Indonesia! (Jawaban benar lebih dari satu)',
+        options: [
+          'Mudahnya masuk budaya asing yang tidak sesuai dengan nilai kepribadian dan norma bangsa Indonesia',
+          'Tingginya kerawanan penyelundupan barang ilegal, narkotika, dan perdagangan manusia melalui jalur laut maupun udara',
+          'Rawannya praktik pencurian sumber daya ikan (illegal fishing) oleh kapal asing di perairan perbatasan',
+          'Hilangnya seluruh potensi energi panas bumi di sepanjang jalur pegunungan aktif',
+          'Terputusnya seluruh jalur pelayaran kapal niaga antarbenua di perairan Nusantara'
+        ],
+        answer: [0, 1, 2],
+        explanation: 'Posisi silang yang sangat terbuka membuat Indonesia rentan terhadap: (1) infiltrasi budaya asing negatif, (2) penyelundupan barang terlarang/narkotika, dan (3) pencurian ikan (*illegal fishing*) di wilayah perairan luas.'
+      },
+      {
+        no: 37,
+        bab: 'BAB 1',
+        topicNo: 5,
+        topic: 'Topik 5: Poros Maritim, ALKI, & Tol Laut',
+        type: 'complex',
+        stimulus: 'Untuk mewujudkan visi Indonesia sebagai **Poros Maritim Dunia** dan mengoptimalkan konektivitas antarpulau melalui Tol Laut, perencanaan infrastruktur transportasi nasional harus mempertimbangkan tiga aspek utama kewilayahan.',
+        question: 'Pilih **tiga (3) aspek utama** yang menjadi dasar pengembangan sistem transportasi nasional di Indonesia! (Jawaban benar lebih dari satu)',
+        options: [
+          'Aspek Geografi (kondisi fisik kepulauan, topografi, dan jarak antarpulau)',
+          'Aspek Demografi (persebaran jumlah penduduk, pusat permukiman, dan kebutuhan mobilitas masyarakat)',
+          'Aspek Sumber Daya Alam (lokasi pusat produksi komoditas pertanian, tambang, dan perikanan menuju pusat konsumsi/ekspor)',
+          'Aspek Astrologi (peramalan pergerakan rasi bintang di langit malam)',
+          'Aspek Fiksi Ilmiah (penggunaan mesin teleportasi antarbenua)'
+        ],
+        answer: [0, 1, 2],
+        explanation: 'Tiga aspek fundamental pengembangan sistem transportasi di Indonesia sesuai kisi-kisi adalah: (1) **Geografi** (bentuk wilayah kepulauan/relief), (2) **Demografi** (kepadatan dan persebaran penduduk), dan (3) **Sumber Daya Alam** (distribusi logistik dari sentra produksi).'
+      },
+      {
+        no: 38,
+        bab: 'BAB 1',
+        topicNo: 6,
+        topic: 'Topik 6: Tata Kelola SDA & Perdagangan',
+        type: 'complex',
+        stimulus: 'Pengelolaan sumber daya alam strategis di Indonesia harus dijalankan berdasarkan prinsip tata kelola yang bersih, transparan, dan berkelanjutan demi kesejahteraan masyarakat luas.',
+        question: 'Pilih semua langkah yang mencerminkan **tata kelola sumber daya alam yang bersih, transparan, dan berkelanjutan**! (Jawaban benar lebih dari satu)',
+        options: [
+          'Keterbukaan informasi publik terkait perizinan usaha pertambangan, kehutanan, serta penerimaan royalti negara',
+          'Penegakan hukum yang tegas tanpa pandang bulu terhadap praktik suap, korupsi izin lahan, dan perusakan lingkungan',
+          'Kewajiban reklamasi dan pemulihan ekosistem pascatambang dengan dana jaminan yang diaudit secara terbuka',
+          'Penerbitan izin tambang di kawasan hutan lindung secara rahasia tanpa melalui kajian AMDAL',
+          'Membiarkan eksportir melaporkan volume pengiriman mineral lebih rendah dari kenyataan untuk menghindari pajak'
+        ],
+        answer: [0, 1, 2],
+        explanation: 'Tata kelola SDA antikorupsi dan berkelanjutan ditandai oleh transparansi perizinan & penerimaan negara, penegakan hukum antikorupsi, serta akuntabilitas pemulihan lingkungan pascaeksploitasi.'
+      },
+      {
+        no: 39,
+        bab: 'BAB 2',
+        topicNo: 9,
+        topic: 'Topik 9: Pembagian Kawasan Fauna Dunia (Wallace)',
+        type: 'complex',
+        stimulus: 'Alfred Russel Wallace mengelompokkan fauna dunia ke dalam enam kawasan utama berdasarkan karakteristik wilayah geografisnya.',
+        question: 'Pilih semua pasangan **kawasan fauna Wallace** beserta **cakupan wilayah / contoh faunanya** yang BENAR! (Jawaban benar lebih dari satu)',
+        options: [
+          'Kawasan Neartik meliputi Amerika Utara dan Greenland (contoh fauna: bison, kalkun, dan karibu)',
+          'Kawasan Neotropik meliputi Amerika Selatan dan Amerika Tengah (contoh fauna: llama, tapir, dan anaconda)',
+          'Kawasan Ethiopian meliputi Benua Afrika sebelah selatan Gurun Sahara dan Madagaskar (contoh fauna: singa, jerapah, dan zebra)',
+          'Kawasan Paleartik meliputi Eropa, Asia Utara, dan Jepang (contoh fauna: panda, beruang kutub, dan rusa kutub)',
+          'Kawasan Oriental meliputi Benua Australia dan Selandia Baru (contoh fauna: kanguru dan koala)'
+        ],
+        answer: [0, 1, 2, 3],
+        explanation: 'Keempat pernyataan pertama benar sesuai peta persebaran fauna dunia Wallace. Pernyataan kelima keliru karena Australia dan Selandia Baru beserta kanguru/koala termasuk kawasan **Australis**, bukan Oriental.'
+      },
+      {
+        no: 40,
+        bab: 'BAB 2',
+        topicNo: 10,
+        topic: 'Topik 10: Persebaran Flora-Fauna Indonesia & Konservasi',
+        type: 'complex',
+        stimulus: 'Konflik antara manusia dan gajah Sumatera sering dipicu oleh terputusnya kantong-kantong habitat hutan akibat pembukaan lahan perkebunan dan jalan raya.',
+        question: 'Pilih semua **solusi konservasi berkelanjutan** yang efektif untuk mengatasi konflik manusia–gajah sekaligus memberdayakan masyarakat lokal! (Jawaban benar lebih dari satu)',
+        options: [
+          'Membangun **koridor satwa** (*wildlife corridor*) yang menghubungkan kembali kantong-kantong hutan yang terfragmentasi sebagai jalur jelajah aman bagi gajah',
+          'Mengembangkan **ekowisata** berbasis konservasi yang melibatkan masyarakat sekitar hutan sebagai pemandu dan penjaga kelestarian satwa',
+          'Menanam tanaman penyangga yang tidak disukai gajah (seperti cabai, serai wangi, atau jeruk) di batas kebun warga',
+          'Melakukan perburuan dan pemusnahan seluruh kawanan gajah liar di luar taman nasional',
+          'Membuka seluruh kawasan inti taman nasional menjadi perkebunan monokultur skala besar'
+        ],
+        answer: [0, 1, 2],
+        explanation: 'Solusi harmonis konflik manusia–satwa liar adalah membangun **koridor satwa** agar jalur migrasi gajah tidak melintasi permukiman, mengembangkan **ekowisata** yang memberi manfaat ekonomi bagi warga, serta menanam tanaman pembatas alami.'
+      },
+      {
+        no: 41,
+        bab: 'BAB 3',
+        topicNo: 12,
+        topic: 'Topik 12: Sumber Daya Kehutanan (Kayu & Non-Kayu)',
+        type: 'complex',
+        stimulus: 'Pemanfaatan hutan lestari mendorong masyarakat sekitar hutan memanen **Hasil Hutan Bukan Kayu (HHBK)** tanpa perlu menebang pohon sehingga fungsi ekologis hutan tetap terjaga.',
+        question: 'Pilih semua komoditas di bawah ini yang termasuk kelompok **Hasil Hutan Bukan Kayu (HHBK)**! (Jawaban benar lebih dari satu)',
+        options: [
+          'Rotan',
+          'Madu hutan',
+          'Getah pinus',
+          'Minyak kayu putih',
+          'Balok kayu meranti dan papan kayu keruing'
+        ],
+        answer: [0, 1, 2, 3],
+        explanation: 'Rotan, madu hutan, getah pinus, dan minyak kayu putih merupakan komoditas **Hasil Hutan Bukan Kayu (HHBK)** yang dapat dipanen secara berkelanjutan tanpa menebang tegakan pohon utama. Balok meranti dan keruing termasuk hasil hutan kayu.'
+      },
+      {
+        no: 42,
+        bab: 'BAB 3',
+        topicNo: 14,
+        topic: 'Topik 14: Penggolongan & Persebaran Barang Tambang',
+        type: 'complex',
+        stimulus: 'Berdasarkan Undang-Undang Pertambangan, bahan galian di Indonesia dikelompokkan menjadi tiga golongan: **Golongan A (Strategis)**, **Golongan B (Vital)**, dan **Golongan C (Industri/Konstruksi)**.',
+        question: 'Pilih semua pernyataan pengelompokan jenis barang tambang yang TEPAT! (Jawaban benar lebih dari satu)',
+        options: [
+          'Tambang Golongan A (Strategis) mencakup minyak bumi, gas alam, dan batu bara yang penting bagi pertahanan dan perekonomian negara',
+          'Tambang Golongan B (Vital) mencakup emas, perak, tembaga, dan besi yang menjamin hajat hidup orang banyak',
+          'Tambang Golongan C (Industri) mencakup pasir kuarsa, batu kapur (gamping), marmer, dan tanah liat',
+          'Pasir kuarsa dan batu kapur termasuk Golongan A karena digunakan sebagai bahan bakar roket',
+          'Minyak bumi dan batu bara termasuk Golongan C karena hanya dipakai untuk bahan bangunan rumah'
+        ],
+        answer: [0, 1, 2],
+        explanation: 'Penggolongan barang tambang sesuai kisi-kisi: **Golongan A (Strategis)** = minyak bumi, batu bara, gas alam; **Golongan B (Vital)** = emas, tembaga, perak, nikel; **Golongan C (Industri)** = pasir kuarsa, batu kapur, marmer.'
+      },
+      {
+        no: 43,
+        bab: 'BAB 3',
+        topicNo: 14,
+        topic: 'Topik 14: Penggolongan & Persebaran Barang Tambang',
+        type: 'complex',
+        stimulus: 'Eksploitasi bahan galian tambang membawa manfaat ekonomi besar, tetapi berisiko menimbulkan kerusakan bentang alam, pencemaran air asam tambang, dan lubang bekas galian jika tidak dikelola secara bertanggung jawab.',
+        question: 'Pilih semua prinsip **pengawasan ketat dan pertambangan ramah lingkungan** yang wajib diterapkan perusahaan tambang! (Jawaban benar lebih dari satu)',
+        options: [
+          'Melaksanakan studi Analisis Mengenai Dampak Lingkungan (AMDAL) secara jujur dan ketat sebelum operasi dimulai',
+          'Mengolah limbah cair dan tailing tambang sesuai baku mutu lingkungan sebelum dialirkan ke perairan umum',
+          'Melakukan reklamasi dan revegetasi (penanaman kembali) pada lahan bekas galian tambang secara bertahap',
+          'Meninggalkan lubang galian tambang terbuka tanpa pengamanan agar terisi air hujan asam',
+          'Membuang seluruh limbah pengolahan bijih logam langsung ke sungai terdekat untuk menghemat biaya'
+        ],
+        answer: [0, 1, 2],
+        explanation: 'Pertambangan ramah lingkungan (*green mining*) wajib memenuhi kajian AMDAL, pengelolaan limbah/tailing sesuai baku mutu, pengawasan ketat aparat lingkungan, serta reklamasi dan revegetasi lahan pascatambang.'
+      },
+
+      // ==================== BAGIAN C: BENAR / SALAH (NO. 44–50) ====================
+      {
+        no: 44,
+        bab: 'BAB 1',
+        topicNo: 1,
+        topic: 'Topik 1: Letak Astronomis Indonesia',
+        type: 'tf',
+        stimulus: 'Perhatikan pernyataan berikut mengenai pembagian zona waktu di Indonesia:\n\n*"Wilayah Provinsi Bali, Nusa Tenggara Barat, Nusa Tenggara Timur, Kalimantan Selatan, dan Sulawesi Selatan termasuk dalam zona Waktu Indonesia Tengah (WITA) yang berpatokan pada garis bujur 120°BT dan memiliki selisih waktu 1 jam lebih cepat dibandingkan Waktu Indonesia Barat (WIB)."*',
+        question: 'Tentukan apakah pernyataan mengenai pembagian zona waktu Indonesia di atas BENAR atau SALAH!',
+        answer: true,
+        explanation: '**BENAR**. Bali, NTB, NTT, Kalimantan (Selatan, Timur, Utara, Tengah), dan seluruh Pulau Sulawesi berada pada zona **WITA** (meridian standar 120°BT) yang berselisih +1 jam lebih awal dari WIB (105°BT) dan -1 jam dari WIT (135°BT).'
+      },
+      {
+        no: 45,
+        bab: 'BAB 1',
+        topicNo: 3,
+        topic: 'Topik 3: Letak Geologis Indonesia',
+        type: 'tf',
+        stimulus: 'Perhatikan pernyataan mengenai kondisi geologis Indonesia berikut:\n\n*"Pertemuan tiga lempeng tektonik aktif di Indonesia menyebabkan wilayah Nusantara memiliki tingkat kerawanan gempa bumi dan erupsi gunung api yang tinggi, namun pada saat yang sama menghasilkan potensi energi panas bumi (geothermal) yang melimpah sebagai sumber energi listrik ramah lingkungan."*',
+        question: 'Tentukan apakah pernyataan hubungan letak geologis Indonesia tersebut BENAR atau SALAH!',
+        answer: true,
+        explanation: '**BENAR**. Aktivitas subduksi antarlempeng membentuk deretan gunung api aktif (*Ring of Fire*) yang memicu kerawanan gempa/erupsi sekaligus menyimpan kantong panas magmatik untuk pembangkit listrik tenaga panas bumi (*geothermal*).'
+      },
+      {
+        no: 46,
+        bab: 'BAB 2',
+        topicNo: 7,
+        topic: 'Topik 7: Faktor Persebaran Flora dan Fauna',
+        type: 'tf',
+        stimulus: 'Perhatikan pernyataan mengenai faktor persebaran flora di permukaan bumi berikut:\n\n*"Angin merupakan bagian dari faktor edafik (kesuburan tanah) yang tidak memiliki pengaruh sama sekali terhadap proses penyerbukan maupun penyebaran biji tumbuhan ke wilayah baru."*',
+        question: 'Tentukan apakah pernyataan tersebut BENAR atau SALAH!',
+        answer: false,
+        explanation: '**SALAH**. Angin merupakan unsur dari **faktor klimatik** (bukan edafik) dan berperan sangat penting dalam membantu penyerbukan (*anemogami*) serta menerbangkan spora maupun biji tumbuhan ringan (*anemokori*) menuju habitat baru.'
+      },
+      {
+        no: 47,
+        bab: 'BAB 2',
+        topicNo: 11,
+        topic: 'Topik 11: Pencegahan Penyalahgunaan Narkotika (P4GN)',
+        type: 'tf',
+        stimulus: 'Perhatikan pernyataan mengenai strategi P4GN berikut:\n\n*"Kegiatan penyuluhan bahaya narkotika kepada pelajar di sekolah dan kampanye hidup sehat di media sosial merupakan contoh langkah represif dalam P4GN, sedangkan operasi penangkapan bandar dan pemusnahan barang bukti oleh BNN bersama Polri merupakan langkah preventif."*',
+        question: 'Tentukan apakah pernyataan pengelompokan strategi P4GN tersebut BENAR atau SALAH!',
+        answer: false,
+        explanation: '**SALAH**. Pernyataan tersebut terbalik. Penyuluhan dan edukasi di sekolah adalah upaya **preventif** (pencegahan sebelum terjadi), sedangkan operasi penangkapan dan penindakan hukum terhadap pengedar/bandar adalah upaya **represif**.'
+      },
+      {
+        no: 48,
+        bab: 'BAB 3',
+        topicNo: 13,
+        topic: 'Topik 13: Klasifikasi Perairan Laut & Perikanan',
+        type: 'tf',
+        stimulus: 'Perhatikan pernyataan klasifikasi perairan laut berikut:\n\n*"Laut Banda di kawasan timur Indonesia merupakan contoh laut terbuka yang terhubung luas dengan perairan samudra, sedangkan Laut Merah yang diapit daratan Benua Afrika dan Jazirah Arab merupakan contoh laut setengah tertutup."*',
+        question: 'Tentukan apakah pernyataan contoh klasifikasi perairan laut tersebut BENAR atau SALAH!',
+        answer: true,
+        explanation: '**BENAR**. Laut Banda tergolong perairan laut terbuka dengan sirkulasi massa air laut dalam yang luas, sedangkan Laut Merah merupakan laut setengah tertutup (*semi-enclosed sea*) yang dikelilingi daratan dan terhubung melalui selat sempit.'
+      },
+      {
+        no: 49,
+        bab: 'BAB 3',
+        topicNo: 15,
+        topic: 'Topik 15: Pembangunan Berkelanjutan (SDGs) & Konservasi',
+        type: 'tf',
+        stimulus: 'Perhatikan diagram sistem budidaya pesisir berikut dan pernyataan di bawahnya:\n\n*"Penerapan sistem tambak ramah lingkungan yang dipadukan dengan penanaman hutan bakau (silvofishery) bermanfaat ganda untuk meningkatkan pendapatan budidaya perikanan warga sekaligus meredam energi gelombang laut guna mencegah abrasi pantai."*',
+        svgKey: 'silvofishery',
+        question: 'Berdasarkan diagram dan prinsip pembangunan berkelanjutan, tentukan apakah pernyataan tentang **silvofishery** tersebut BENAR atau SALAH!',
+        answer: true,
+        explanation: '**BENAR**. *Silvofishery* (wanamina) mengintegrasikan budidaya perikanan air payau dengan pelestarian vegetasi mangrove. Akar bakau berfungsi sebagai biofilter alami kualitas air tambak sekaligus sabuk hijau pemecah gelombang pencegah abrasi pesisir.'
+      },
+      {
+        no: 50,
+        bab: 'BAB 3',
+        topicNo: 15,
+        topic: 'Topik 15: Pembangunan Berkelanjutan (SDGs) & Konservasi',
+        type: 'tf',
+        stimulus: 'Perhatikan pernyataan mengenai pengelolaan limbah dan energi bersih (SDGs) berikut:\n\n*"Pemanfaatan sampah organik rumah tangga dan kotoran ternak melalui proses fermentasi anaerobik untuk menghasilkan gas metana (biogas) merupakan salah satu penerapan prinsip pembangunan berkelanjutan yang mengurangi pencemaran lingkungan sekaligus menyediakan sumber energi bersih terbarukan."*',
+        question: 'Tentukan apakah pernyataan mengenai pemanfaatan sampah organik menjadi biogas tersebut BENAR atau SALAH!',
+        answer: true,
+        explanation: '**BENAR**. Pengolahan limbah organik menjadi **biogas** mengubah sampah yang berpotensi mencemari lingkungan menjadi bahan bakar terbarukan rendah emisi, selaras dengan tujuan SDGs poin 7 (Energi Bersih dan Terjangkau) dan poin 12 (Konsumsi dan Produksi yang Bertanggung Jawab).'
+      }
+    ];
+
+    // =========================================================================
+    // STATE APLIKASI
+    // =========================================================================
+    const state = {
+      simMode: 'exam',        // 'exam' | 'practice'
+      babFilter: 'ALL',       // 'ALL' | 'BAB 1' | 'BAB 2' | 'BAB 3'
+      shuffle: false,
+      studentName: '',
+      questions: [],
+      currentIndex: 0,
+      answers: {},            // q.no -> number | number[] | boolean
+      flagged: {},            // q.no -> boolean
+      practiceChecked: {},    // q.no -> boolean
+      totalSeconds: 90 * 60,
+      remainingSeconds: 90 * 60,
+      timerInterval: null,
+      isFinished: false
+    };
+
+    // =========================================================================
+    // HELPER: TOAST & CUSTOM CONFIRM MODAL (TANPA ALERT / CONFIRM)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const styles = {
+        info: 'bg-emeraldAtlas-950 text-white border-emerald-700',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        warning: 'bg-terracotta-600 text-white border-amber-400',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg border text-xs sm:text-sm font-bold flex items-center justify-between gap-3 transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function showConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const okBtn = document.getElementById('confirmOkBtn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // LOBBY SETUP
+    // =========================================================================
+    function setupLobbyControls() {
+      const modeLabels = document.querySelectorAll('#modeOptionGroup label');
+      modeLabels.forEach(lbl => {
+        lbl.addEventListener('click', () => {
+          state.simMode = lbl.dataset.mode;
+          modeLabels.forEach(item => {
+            const active = item.dataset.mode === state.simMode;
+            item.className = active
+              ? 'cursor-pointer block p-3.5 rounded-2xl border-2 border-emeraldAtlas-900 bg-emerald-50/40 transition'
+              : 'cursor-pointer block p-3.5 rounded-2xl border-2 border-slate-200 hover:border-slate-300 bg-white transition';
+            const dot = item.querySelector('span.rounded-full');
+            dot.className = active
+              ? 'w-4 h-4 rounded-full border-4 border-emeraldAtlas-900 bg-white'
+              : 'w-4 h-4 rounded-full border-2 border-slate-300 bg-white';
+          });
+        });
+      });
+
+      document.getElementById('startExamBtn').addEventListener('click', startSimulation);
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startSimulation() {
+      state.babFilter = document.getElementById('babFilterSelect').value;
+      state.shuffle = document.getElementById('shuffleCheckbox').checked;
+      state.studentName = document.getElementById('studentNameInput').value.trim() || 'Siswa Kelas XI';
+
+      let filtered = [...QUESTIONS_BANK];
+      if (state.babFilter !== 'ALL') {
+        filtered = filtered.filter(q => q.bab === state.babFilter);
+      }
+      if (state.shuffle) {
+        filtered = shuffleArray(filtered);
+      }
+
+      state.questions = filtered;
+      state.currentIndex = 0;
+      state.answers = {};
+      state.flagged = {};
+      state.practiceChecked = {};
+      state.isFinished = false;
+
+      // Sesuaikan waktu proporsional jika memilih per bab
+      const minutes = state.babFilter === 'ALL' ? 90 : Math.ceil((filtered.length / 50) * 90);
+      state.totalSeconds = minutes * 60;
+      state.remainingSeconds = minutes * 60;
+
+      // Switch view
+      document.getElementById('lobbyView').classList.add('hidden');
+      document.getElementById('resultView').classList.add('hidden');
+      const examView = document.getElementById('examView');
+      examView.classList.remove('hidden');
+      examView.classList.add('flex');
+
+      const modeBadge = document.getElementById('headerModeBadge');
+      if (state.simMode === 'practice') {
+        modeBadge.textContent = 'MODE LATIHAN';
+        modeBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-sky-50 text-oceanBlue-700 border border-sky-200';
+      } else {
+        modeBadge.textContent = 'MODE UJIAN';
+        modeBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-50 text-emeraldAtlas-900 border border-emerald-200';
+      }
+
+      buildGroupedNavigation();
+      renderCurrentQuestion();
+      startTimer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`Simulasi dimulai (${state.questions.length} soal). Selamat mengerjakan!`, 'info');
+    }
+
+    // =========================================================================
+    // TIMER
+    // =========================================================================
+    function startTimer() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      updateTimerUI();
+
+      state.timerInterval = setInterval(() => {
+        if (state.isFinished) {
+          clearInterval(state.timerInterval);
+          return;
+        }
+        state.remainingSeconds--;
+        updateTimerUI();
+
+        if (state.remainingSeconds === 300) {
+          showToast('Peringatan: Sisa waktu pengerjaan tinggal 5 menit!', 'warning');
+        }
+        if (state.remainingSeconds <= 0) {
+          clearInterval(state.timerInterval);
+          showToast('Waktu habis! Jawaban Anda otomatis dikumpulkan.', 'warning');
+          finalizeExam();
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const mins = Math.floor(Math.max(0, state.remainingSeconds) / 60);
+      const secs = Math.max(0, state.remainingSeconds) % 60;
+      const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      const display = document.getElementById('timerDisplay');
+      const box = document.getElementById('timerBox');
+
+      display.textContent = formatted;
+      if (state.remainingSeconds <= 300) {
+        box.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-300 text-xs sm:text-sm font-extrabold text-rose-700 tabular-nums animate-pulse';
+      } else {
+        box.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs sm:text-sm font-extrabold text-slate-800 tabular-nums';
+      }
+    }
+
+    // =========================================================================
+    // HELPER: FORMAT TEKS & EVALUASI JAWABAN
+    // =========================================================================
+    function escapeHTML(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function formatRichText(text) {
+      let safe = escapeHTML(text);
+      safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong class="font-extrabold text-slate-900">$1</strong>');
+      safe = safe.replace(/\*(.*?)\*/g, '<em class="italic">$1</em>');
+      safe = safe.replace(/\n/g, '<br>');
+      return safe;
+    }
+
+    function isQuestionAnswered(qNo) {
+      const ans = state.answers[qNo];
+      if (ans === undefined || ans === null) return false;
+      if (Array.isArray(ans)) return ans.length > 0;
+      return true;
+    }
+
+    function evaluateQuestion(q) {
+      const userAns = state.answers[q.no];
+      if (userAns === undefined || userAns === null) return false;
+
+      if (q.type === 'pg' || q.type === 'tf') {
+        return userAns === q.answer;
+      }
+      if (q.type === 'complex') {
+        if (!Array.isArray(userAns) || userAns.length !== q.answer.length) return false;
+        const sortedUser = [...userAns].sort((a, b) => a - b);
+        const sortedKey = [...q.answer].sort((a, b) => a - b);
+        return sortedUser.every((v, i) => v === sortedKey[i]);
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // RENDER SOAL AKTIF
+    // =========================================================================
+    function renderCurrentQuestion() {
+      const q = state.questions[state.currentIndex];
+      const totalQ = state.questions.length;
+
+      // Badges
+      document.getElementById('qNumberBadge').textContent = state.shuffle
+        ? `Soal ${state.currentIndex + 1} (No. ${q.no})`
+        : `Soal No. ${q.no}`;
+      document.getElementById('qBabBadge').textContent = q.bab;
+      document.getElementById('qTopicBadge').textContent = q.topic;
+
+      const typeBadge = document.getElementById('qTypeBadge');
+      const instrBanner = document.getElementById('qInstructionBanner');
+
+      if (q.type === 'pg') {
+        typeBadge.textContent = 'Pilihan Ganda Biasa';
+        typeBadge.className = 'px-3 py-1 rounded-xl bg-oceanBlue-50 text-oceanBlue-700 border border-oceanBlue-200 font-bold text-xs';
+        instrBanner.classList.add('hidden');
+      } else if (q.type === 'complex') {
+        typeBadge.textContent = 'Pilihan Ganda Kompleks';
+        typeBadge.className = 'px-3 py-1 rounded-xl bg-amber-50 text-terracotta-700 border border-amber-300 font-extrabold text-xs';
+        instrBanner.classList.remove('hidden');
+        instrBanner.className = 'px-5 sm:px-7 py-3 border-b border-amber-200/80 bg-amber-50/80 text-terracotta-700 text-xs sm:text-sm font-bold flex items-center gap-2.5';
+        instrBanner.innerHTML = `
+          <svg class="w-5 h-5 text-terracotta-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+          <span>Pilihan Ganda Kompleks — Centang semua pernyataan/jawaban yang benar (lebih dari satu).</span>
+        `;
+      } else if (q.type === 'tf') {
+        typeBadge.textContent = 'Benar / Salah';
+        typeBadge.className = 'px-3 py-1 rounded-xl bg-emerald-50 text-emeraldAtlas-900 border border-emerald-300 font-extrabold text-xs';
+        instrBanner.classList.remove('hidden');
+        instrBanner.className = 'px-5 sm:px-7 py-3 border-b border-emerald-200/80 bg-emerald-50/80 text-emeraldAtlas-900 text-xs sm:text-sm font-bold flex items-center gap-2.5';
+        instrBanner.innerHTML = `
+          <svg class="w-5 h-5 text-emeraldAtlas-900 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+          <span>Soal Benar / Salah — Evaluasilah pernyataan di bawah ini, lalu klik tombol BENAR atau SALAH.</span>
+        `;
+      }
+
+      // Stimulus + Ilustrasi SVG Kustom + Pertanyaan
+      const stimulusArea = document.getElementById('qStimulusArea');
+      let html = '';
+      if (q.stimulus) {
+        html += `<div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80 text-slate-700 text-sm sm:text-[15px] leading-relaxed">${formatRichText(q.stimulus)}</div>`;
+      }
+      if (q.svgKey && SVG_ILLUSTRATIONS[q.svgKey]) {
+        html += SVG_ILLUSTRATIONS[q.svgKey];
+      }
+      html += `<div class="font-bold text-slate-900 text-base sm:text-[17px] leading-relaxed pt-1">${formatRichText(q.question)}</div>`;
+      stimulusArea.innerHTML = html;
+
+      // Opsi Jawaban sesuai Bentuk Soal
+      const optionsArea = document.getElementById('qOptionsArea');
+      optionsArea.innerHTML = '';
+
+      if (q.type === 'pg') {
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        const selected = state.answers[q.no];
+
+        q.options.forEach((opt, idx) => {
+          const isSelected = selected === idx;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isSelected
+            ? 'w-full text-left p-4 rounded-2xl border-2 border-emeraldAtlas-900 bg-emerald-50/70 shadow-2xs transition flex items-start gap-3.5 cursor-pointer'
+            : 'w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-oceanBlue-500 hover:bg-slate-50/80 bg-white transition flex items-start gap-3.5 cursor-pointer';
+
+          btn.innerHTML = `
+            <span class="w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0 transition ${
+              isSelected ? 'bg-emeraldAtlas-900 text-white' : 'bg-slate-100 text-slate-700'
+            }">${letters[idx]}</span>
+            <span class="text-sm sm:text-[15px] text-slate-800 leading-relaxed pt-1">${formatRichText(opt)}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            state.answers[q.no] = idx;
+            if (state.simMode === 'practice') state.practiceChecked[q.no] = false;
+            renderCurrentQuestion();
+            updateNavigationStatus();
+          });
+
+          optionsArea.appendChild(btn);
+        });
+      } else if (q.type === 'complex') {
+        const selectedArr = Array.isArray(state.answers[q.no]) ? state.answers[q.no] : [];
+
+        q.options.forEach((opt, idx) => {
+          const isChecked = selectedArr.includes(idx);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isChecked
+            ? 'w-full text-left p-4 rounded-2xl border-2 border-terracotta-600 bg-amber-50/70 shadow-2xs transition flex items-start gap-3.5 cursor-pointer'
+            : 'w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-terracotta-500 hover:bg-slate-50/80 bg-white transition flex items-start gap-3.5 cursor-pointer';
+
+          btn.innerHTML = `
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border-2 transition ${
+              isChecked ? 'bg-terracotta-600 border-terracotta-600 text-white' : 'bg-white border-slate-300 text-transparent'
+            }">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <span class="text-sm sm:text-[15px] text-slate-800 leading-relaxed">${formatRichText(opt)}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            const curr = Array.isArray(state.answers[q.no]) ? [...state.answers[q.no]] : [];
+            const pos = curr.indexOf(idx);
+            if (pos > -1) curr.splice(pos, 1);
+            else curr.push(idx);
+            state.answers[q.no] = curr;
+            if (state.simMode === 'practice') state.practiceChecked[q.no] = false;
+            renderCurrentQuestion();
+            updateNavigationStatus();
+          });
+
+          optionsArea.appendChild(btn);
+        });
+      } else if (q.type === 'tf') {
+        const val = state.answers[q.no];
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2';
+
+        // Tombol BENAR
+        const isTrue = val === true;
+        const trueBtn = document.createElement('button');
+        trueBtn.type = 'button';
+        trueBtn.className = isTrue
+          ? 'p-5 sm:p-6 rounded-2xl border-2 border-emerald-600 bg-emerald-600 text-white shadow-lg shadow-emerald-600/20 transition flex flex-col items-center justify-center gap-2 cursor-pointer'
+          : 'p-5 sm:p-6 rounded-2xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/50 bg-white text-slate-800 transition flex flex-col items-center justify-center gap-2 cursor-pointer';
+        trueBtn.innerHTML = `
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center ${isTrue ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-700'}">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+          </div>
+          <span class="text-lg font-extrabold tracking-wide">BENAR</span>
+          <span class="text-xs ${isTrue ? 'text-emerald-100' : 'text-slate-500'}">Pernyataan sesuai konsep &amp; fakta geografis</span>
+        `;
+        trueBtn.addEventListener('click', () => {
+          state.answers[q.no] = true;
+          if (state.simMode === 'practice') state.practiceChecked[q.no] = false;
+          renderCurrentQuestion();
+          updateNavigationStatus();
+        });
+
+        // Tombol SALAH
+        const isFalse = val === false;
+        const falseBtn = document.createElement('button');
+        falseBtn.type = 'button';
+        falseBtn.className = isFalse
+          ? 'p-5 sm:p-6 rounded-2xl border-2 border-rose-600 bg-rose-600 text-white shadow-lg shadow-rose-600/20 transition flex flex-col items-center justify-center gap-2 cursor-pointer'
+          : 'p-5 sm:p-6 rounded-2xl border-2 border-slate-200 hover:border-rose-500 hover:bg-rose-50/50 bg-white text-slate-800 transition flex flex-col items-center justify-center gap-2 cursor-pointer';
+        falseBtn.innerHTML = `
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center ${isFalse ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-700'}">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+          </div>
+          <span class="text-lg font-extrabold tracking-wide">SALAH</span>
+          <span class="text-xs ${isFalse ? 'text-rose-100' : 'text-slate-500'}">Pernyataan keliru / tidak sesuai fakta</span>
+        `;
+        falseBtn.addEventListener('click', () => {
+          state.answers[q.no] = false;
+          if (state.simMode === 'practice') state.practiceChecked[q.no] = false;
+          renderCurrentQuestion();
+          updateNavigationStatus();
+        });
+
+        grid.appendChild(trueBtn);
+        grid.appendChild(falseBtn);
+        optionsArea.appendChild(grid);
+      }
+
+      // Mode Latihan: Feedback Langsung
+      const practiceArea = document.getElementById('practiceControlArea');
+      const practiceFeedback = document.getElementById('practiceFeedbackBox');
+      if (state.simMode === 'practice') {
+        practiceArea.classList.remove('hidden');
+        if (state.practiceChecked[q.no]) {
+          renderPracticeFeedback(q, practiceFeedback);
+        } else {
+          practiceFeedback.classList.add('hidden');
+        }
+      } else {
+        practiceArea.classList.add('hidden');
+      }
+
+      // Update Bottom Buttons
+      document.getElementById('prevBtn').disabled = state.currentIndex === 0;
+      document.getElementById('nextBtnText').textContent = state.currentIndex === totalQ - 1 ? 'Selesai Ujian' : 'Selanjutnya';
+
+      const flagBtn = document.getElementById('flagBtn');
+      const flagText = document.getElementById('flagBtnText');
+      if (state.flagged[q.no]) {
+        flagBtn.className = 'px-4 py-2.5 rounded-xl border-2 border-amber-500 bg-amber-400 text-slate-950 font-extrabold text-sm transition flex items-center gap-2 cursor-pointer';
+        flagText.textContent = 'Ditandai Ragu-ragu';
+      } else {
+        flagBtn.className = 'px-4 py-2.5 rounded-xl border-2 border-terracotta-300 bg-terracotta-50 hover:bg-terracotta-100 text-terracotta-700 font-bold text-sm transition flex items-center gap-2 cursor-pointer';
+        flagText.textContent = 'Tandai Ragu-ragu';
+      }
+
+      updateNavigationStatus();
+    }
+
+    function renderPracticeFeedback(q, container) {
+      if (!isQuestionAnswered(q.no)) {
+        showToast('Pilih jawaban Anda terlebih dahulu sebelum mengecek kunci!', 'warning');
+        return;
+      }
+      state.practiceChecked[q.no] = true;
+      const isCorrect = evaluateQuestion(q);
+      container.classList.remove('hidden');
+
+      let keyText = '';
+      if (q.type === 'pg') {
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        keyText = `<strong>${letters[q.answer]}.</strong> ${formatRichText(q.options[q.answer])}`;
+      } else if (q.type === 'tf') {
+        keyText = q.answer ? '<strong>BENAR</strong>' : '<strong>SALAH</strong>';
+      } else if (q.type === 'complex') {
+        keyText = q.answer.map(idx => `• ${formatRichText(q.options[idx])}`).join('<br>');
+      }
+
+      container.className = isCorrect
+        ? 'mt-4 p-4 sm:p-5 rounded-2xl border border-emerald-200 bg-emerald-50/80 text-slate-800'
+        : 'mt-4 p-4 sm:p-5 rounded-2xl border border-rose-200 bg-rose-50/80 text-slate-800';
+
+      container.innerHTML = `
+        <div class="font-extrabold text-sm mb-2 ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
+          ${isCorrect ? '✓ Jawaban Anda Benar!' : '✕ Jawaban Anda Belum Tepat'}
+        </div>
+        <div class="text-xs sm:text-sm mb-2 leading-relaxed">
+          <span class="font-extrabold text-slate-900">Kunci Jawaban:</span><br>
+          <span class="text-slate-800">${keyText}</span>
+        </div>
+        <div class="text-xs sm:text-sm text-slate-700 pt-2.5 border-t ${isCorrect ? 'border-emerald-200/70' : 'border-rose-200/70'} leading-relaxed">
+          <span class="font-extrabold text-slate-900">Pembahasan Kisi-Kisi:</span> ${formatRichText(q.explanation)}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // NAVIGASI KELOMPOK BENTUK SOAL (BAGIAN A, B, C)
+    // =========================================================================
+    function buildGroupedNavigation() {
+      const container = document.getElementById('groupedNavContainer');
+      container.innerHTML = '';
+
+      const sections = [
+        { type: 'pg', title: 'Bagian A: Pilihan Ganda Biasa', badgeClass: 'text-oceanBlue-700 bg-oceanBlue-50' },
+        { type: 'complex', title: 'Bagian B: PG Kompleks', badgeClass: 'text-terracotta-700 bg-amber-50' },
+        { type: 'tf', title: 'Bagian C: Benar / Salah', badgeClass: 'text-emeraldAtlas-900 bg-emerald-50' }
+      ];
+
+      sections.forEach(sec => {
+        const items = state.questions
+          .map((q, idx) => ({ q, idx }))
+          .filter(entry => entry.q.type === sec.type);
+
+        if (items.length === 0) return;
+
+        const block = document.createElement('div');
+        block.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold ${sec.badgeClass}">${sec.title}</span>
+            <span class="text-[11px] font-bold text-slate-400">${items.length} Soal</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5" id="grid_${sec.type}"></div>
+        `;
+        container.appendChild(block);
+
+        const gridEl = block.querySelector(`#grid_${sec.type}`);
+        items.forEach(({ q, idx }) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = `navBtn_${q.no}`;
+          btn.textContent = q.no;
+          btn.addEventListener('click', () => {
+            state.currentIndex = idx;
+            renderCurrentQuestion();
+            document.getElementById('navDrawerBackdrop').classList.add('hidden');
+          });
+          gridEl.appendChild(btn);
+        });
+      });
+
+      updateNavigationStatus();
+    }
+
+    function updateNavigationStatus() {
+      let answeredCount = 0;
+      let flaggedCount = 0;
+
+      state.questions.forEach((q, idx) => {
+        const answered = isQuestionAnswered(q.no);
+        const flagged = !!state.flagged[q.no];
+        const isCurrent = idx === state.currentIndex;
+
+        if (answered) answeredCount++;
+        if (flagged) flaggedCount++;
+
+        const btn = document.getElementById(`navBtn_${q.no}`);
+        if (!btn) return;
+
+        let style = 'h-9 rounded-xl font-extrabold text-xs flex items-center justify-center transition cursor-pointer ';
+        if (flagged) {
+          style += 'bg-amber-400 text-slate-950 border border-amber-500 ';
+        } else if (answered) {
+          style += 'bg-emerald-600 text-white border border-emerald-700 ';
+        } else {
+          style += 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 ';
+        }
+
+        if (isCurrent) {
+          style += 'ring-2 ring-offset-1 ring-oceanBlue-600 scale-105 z-10';
+        }
+        btn.className = style;
+      });
+
+      const total = state.questions.length;
+      document.getElementById('countAnswered').textContent = answeredCount;
+      document.getElementById('countFlagged').textContent = flaggedCount;
+      document.getElementById('countUnanswered').textContent = total - answeredCount;
+      document.getElementById('headerProgressText').textContent = `Terjawab: ${answeredCount}/${total}`;
+      document.getElementById('headerProgressBar').style.width = `${(answeredCount / total) * 100}%`;
+    }
+
+    // =========================================================================
+    // KONTROL EVENT WORKSPACE
+    // =========================================================================
+    function setupExamControls() {
+      document.getElementById('prevBtn').addEventListener('click', () => {
+        if (state.currentIndex > 0) {
+          state.currentIndex--;
+          renderCurrentQuestion();
+        }
+      });
+
+      document.getElementById('nextBtn').addEventListener('click', () => {
+        if (state.currentIndex < state.questions.length - 1) {
+          state.currentIndex++;
+          renderCurrentQuestion();
+        } else {
+          promptFinishExam();
+        }
+      });
+
+      document.getElementById('flagBtn').addEventListener('click', () => {
+        const q = state.questions[state.currentIndex];
+        state.flagged[q.no] = !state.flagged[q.no];
+        renderCurrentQuestion();
+      });
+
+      document.getElementById('checkAnswerBtn').addEventListener('click', () => {
+        const q = state.questions[state.currentIndex];
+        renderPracticeFeedback(q, document.getElementById('practiceFeedbackBox'));
+      });
+
+      // Mobile drawer
+      const backdrop = document.getElementById('navDrawerBackdrop');
+      document.getElementById('openMobileNavBtn').addEventListener('click', () => {
+        backdrop.classList.remove('hidden');
+      });
+      document.getElementById('closeMobileNavBtn').addEventListener('click', () => {
+        backdrop.classList.add('hidden');
+      });
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.classList.add('hidden');
+      });
+
+      // Back to Lobby
+      document.getElementById('backToLobbyBtn').addEventListener('click', () => {
+        showConfirmModal(
+          'Kembali ke Halaman Awal?',
+          'Progres sesi saat ini akan direset jika Anda kembali ke pengaturan awal.',
+          () => {
+            if (state.timerInterval) clearInterval(state.timerInterval);
+            document.getElementById('examView').classList.add('hidden');
+            document.getElementById('examView').classList.remove('flex');
+            document.getElementById('lobbyView').classList.remove('hidden');
+          }
+        );
+      });
+
+      // Finish triggers
+      document.getElementById('finishExamBtn').addEventListener('click', promptFinishExam);
+      document.getElementById('sidebarFinishBtn').addEventListener('click', promptFinishExam);
+
+      // Restart
+      document.getElementById('restartExamBtn').addEventListener('click', () => {
+        document.getElementById('resultView').classList.add('hidden');
+        document.getElementById('resultView').classList.remove('flex');
+        document.getElementById('lobbyView').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+    function promptFinishExam() {
+      const total = state.questions.length;
+      const answeredCount = state.questions.filter(q => isQuestionAnswered(q.no)).length;
+      const unanswered = total - answeredCount;
+      const msg = unanswered > 0
+        ? `Anda baru menjawab ${answeredCount} dari ${total} soal (masih ada ${unanswered} soal belum terjawab). Yakin ingin mengakhiri dan melihat analisis skor?`
+        : `Seluruh ${total} soal telah terjawab! Kumpulkan jawaban sekarang untuk melihat laporan hasil dan pembahasan?`;
+
+      showConfirmModal('Selesaikan Simulasi Geografi XI?', msg, finalizeExam);
+    }
+
+    // =========================================================================
+    // PENILAIAN & HALAMAN LAPORAN ANALISIS KISI-KISI
+    // =========================================================================
+    function finalizeExam() {
+      state.isFinished = true;
+      if (state.timerInterval) clearInterval(state.timerInterval);
+
+      document.getElementById('examView').classList.add('hidden');
+      document.getElementById('examView').classList.remove('flex');
+      const resultView = document.getElementById('resultView');
+      resultView.classList.remove('hidden');
+      resultView.classList.add('flex');
+
+      document.getElementById('resultStudentLabel').textContent = `Peserta: ${state.studentName} • Cakupan: ${state.babFilter === 'ALL' ? 'Semua Bab (50 Soal)' : state.babFilter}`;
+
+      const sortedQuestions = [...state.questions].sort((a, b) => a.no - b.no);
+      const totalQ = sortedQuestions.length;
+      let correctTotal = 0;
+
+      const babStats = {
+        'BAB 1': { label: 'Bab 1: Posisi Strategis & Potensi SDA', correct: 0, total: 0, color: 'bg-emeraldAtlas-900' },
+        'BAB 2': { label: 'Bab 2: Flora & Fauna Indonesia-Dunia', correct: 0, total: 0, color: 'bg-oceanBlue-600' },
+        'BAB 3': { label: 'Bab 3: Pengelolaan SDA Berkelanjutan', correct: 0, total: 0, color: 'bg-terracotta-600' }
+      };
+
+      const typeStats = {
+        pg: { label: 'PG Biasa', correct: 0, total: 0 },
+        complex: { label: 'PG Kompleks', correct: 0, total: 0 },
+        tf: { label: 'Benar / Salah', correct: 0, total: 0 }
+      };
+
+      const missedTopicsSet = new Set();
+
+      sortedQuestions.forEach(q => {
+        const isCorrect = evaluateQuestion(q);
+        if (isCorrect) {
+          correctTotal++;
+        } else {
+          missedTopicsSet.add(q.topic);
+        }
+
+        if (babStats[q.bab]) {
+          babStats[q.bab].total++;
+          if (isCorrect) babStats[q.bab].correct++;
+        }
+
+        if (typeStats[q.type]) {
+          typeStats[q.type].total++;
+          if (isCorrect) typeStats[q.type].correct++;
+        }
+      });
+
+      const score = (correctTotal / totalQ) * 100;
+      const elapsedSeconds = state.totalSeconds - Math.max(0, state.remainingSeconds);
+      const minsSpent = Math.floor(elapsedSeconds / 60);
+      const secsSpent = elapsedSeconds % 60;
+
+      document.getElementById('finalScoreValue').textContent = Number.isInteger(score) ? score : score.toFixed(1);
+      document.getElementById('statCorrectCount').textContent = correctTotal;
+      document.getElementById('statWrongCount').textContent = totalQ - correctTotal;
+      document.getElementById('statTimeSpent').textContent = `${String(minsSpent).padStart(2, '0')}:${String(secsSpent).padStart(2, '0')}`;
+
+      let predicate = '';
+      if (score >= 90) predicate = 'Predikat: Sangat Baik (Istimewa) — Penguasaan 15 Topik Kisi-Kisi Sangat Matang!';
+      else if (score >= 75) predicate = 'Predikat: Baik (Tuntas KKTP) — Pemahaman Konsep Geografi Sudah Kuat.';
+      else if (score >= 60) predicate = 'Predikat: Cukup — Tinjau Kembali Pembahasan pada Topik yang Masih Keliru.';
+      else predicate = 'Predikat: Perlu Pendalaman — Pelajari Ulang Kisi-Kisi & Pembahasan di Bawah.';
+      document.getElementById('finalPredicateText').textContent = predicate;
+
+      // Render Bab Breakdown Bars
+      const babContainer = document.getElementById('babBreakdownContainer');
+      babContainer.innerHTML = Object.values(babStats)
+        .filter(b => b.total > 0)
+        .map(b => {
+          const pct = Math.round((b.correct / b.total) * 100);
+          return `
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-slate-800">${b.label}</span>
+                <span class="text-slate-900">${b.correct}/${b.total} Benar (${pct}%)</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${b.color} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      // Render Type Breakdown Cards
+      const typeContainer = document.getElementById('typeBreakdownContainer');
+      typeContainer.innerHTML = Object.values(typeStats)
+        .filter(t => t.total > 0)
+        .map(t => {
+          const pct = Math.round((t.correct / t.total) * 100);
+          return `
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
+              <div class="text-xs font-bold text-slate-600 mb-1">${t.label}</div>
+              <div class="text-lg font-extrabold text-slate-900">${t.correct}/${t.total}</div>
+              <div class="text-[11px] font-bold text-oceanBlue-700">Akurasi ${pct}%</div>
+            </div>
+          `;
+        }).join('');
+
+      // Render Rekomendasi Topik
+      const weakCard = document.getElementById('weakTopicsCard');
+      const weakSub = document.getElementById('weakTopicsSubtitle');
+      const weakList = document.getElementById('weakTopicsList');
+      if (missedTopicsSet.size === 0) {
+        weakCard.className = 'bg-white rounded-3xl p-6 sm:p-7 border border-emerald-200 shadow-xs';
+        weakSub.textContent = 'Luar biasa! Anda menjawab benar seluruh topik kisi-kisi pada sesi simulasi ini.';
+        weakList.innerHTML = '<span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emeraldAtlas-900 border border-emerald-200 text-xs font-extrabold">Semua Topik Dikuasai 100%</span>';
+      } else {
+        weakCard.className = 'bg-white rounded-3xl p-6 sm:p-7 border border-amber-200 shadow-xs';
+        weakSub.textContent = `Terdapat ${missedTopicsSet.size} topik kisi-kisi yang memiliki jawaban keliru/kosong dan disarankan untuk dipelajari kembali:`;
+        weakList.innerHTML = Array.from(missedTopicsSet)
+          .map(t => `<span class="px-3 py-1.5 rounded-xl bg-amber-50 text-terracotta-700 border border-amber-200 text-xs font-bold">${t}</span>`)
+          .join('');
+      }
+
+      setupReviewFilters(sortedQuestions);
+      renderReviewList(sortedQuestions, 'all');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setupReviewFilters(sortedQuestions) {
+      const buttons = document.querySelectorAll('#reviewFilterGroup .filter-btn');
+      buttons.forEach(btn => {
+        btn.onclick = () => {
+          buttons.forEach(b => {
+            b.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+          });
+          btn.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-emeraldAtlas-900 text-white transition cursor-pointer';
+          renderReviewList(sortedQuestions, btn.dataset.filter);
+        };
+      });
+    }
+
+    function renderReviewList(sortedQuestions, filter) {
+      const container = document.getElementById('reviewListContainer');
+      container.innerHTML = '';
+
+      const filtered = sortedQuestions.filter(q => {
+        const isCorrect = evaluateQuestion(q);
+        if (filter === 'wrong') return !isCorrect;
+        if (filter === 'flagged') return !!state.flagged[q.no];
+        if (filter === 'BAB 1' || filter === 'BAB 2' || filter === 'BAB 3') return q.bab === filter;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-500 text-sm font-medium">
+            Tidak ada soal yang sesuai dengan filter ini.
+          </div>
+        `;
+        return;
+      }
+
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+
+      filtered.forEach(q => {
+        const isCorrect = evaluateQuestion(q);
+        const userAns = state.answers[q.no];
+
+        let userDisplay = '<span class="italic text-slate-400">Tidak dijawab</span>';
+        let keyDisplay = '';
+
+        if (q.type === 'pg') {
+          if (userAns !== undefined && userAns !== null) {
+            userDisplay = `<strong>${letters[userAns]}.</strong> ${formatRichText(q.options[userAns])}`;
+          }
+          keyDisplay = `<strong>${letters[q.answer]}.</strong> ${formatRichText(q.options[q.answer])}`;
+        } else if (q.type === 'tf') {
+          if (userAns !== undefined && userAns !== null) {
+            userDisplay = userAns ? '<strong>BENAR</strong>' : '<strong>SALAH</strong>';
+          }
+          keyDisplay = q.answer ? '<strong>BENAR</strong>' : '<strong>SALAH</strong>';
+        } else if (q.type === 'complex') {
+          if (Array.isArray(userAns) && userAns.length > 0) {
+            userDisplay = userAns
+              .sort((a, b) => a - b)
+              .map(idx => `• ${formatRichText(q.options[idx])}`)
+              .join('<br>');
+          }
+          keyDisplay = q.answer
+            .map(idx => `• ${formatRichText(q.options[idx])}`)
+            .join('<br>');
+        }
+
+        const typeLabel = q.type === 'pg' ? 'Pilihan Ganda Biasa' : (q.type === 'complex' ? 'PG Kompleks' : 'Benar/Salah');
+
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-3xl border-2 overflow-hidden shadow-2xs ${
+          isCorrect ? 'border-emerald-200' : 'border-rose-200'
+        }`;
+
+        card.innerHTML = `
+          <div class="px-5 sm:px-6 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${
+            isCorrect ? 'bg-emerald-50/70 border-emerald-100' : 'bg-rose-50/70 border-rose-100'
+          }">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg font-extrabold text-xs text-white ${isCorrect ? 'bg-emerald-600' : 'bg-rose-600'}">
+                No. ${q.no} • ${isCorrect ? 'BENAR' : 'SALAH'}
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 font-bold text-xs">
+                ${q.bab}
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-xs">
+                ${typeLabel}
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-terracotta-700 font-bold text-xs">
+                ${q.topic}
+              </span>
+            </div>
+          </div>
+
+          <div class="p-5 sm:p-6 space-y-4">
+            ${q.stimulus ? `<div class="text-xs sm:text-sm text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 leading-relaxed">${formatRichText(q.stimulus)}</div>` : ''}
+            ${q.svgKey && SVG_ILLUSTRATIONS[q.svgKey] ? SVG_ILLUSTRATIONS[q.svgKey] : ''}
+            <p class="font-bold text-slate-900 text-sm sm:text-base leading-relaxed">${formatRichText(q.question)}</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              <div class="p-3.5 rounded-2xl border ${isCorrect ? 'bg-emerald-50/50 border-emerald-200' : 'bg-rose-50/50 border-rose-200'}">
+                <span class="block text-[11px] font-extrabold uppercase tracking-wider mb-1 ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">Jawaban Anda</span>
+                <div class="text-xs sm:text-sm text-slate-800 leading-relaxed">${userDisplay}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl border bg-sky-50/60 border-sky-200">
+                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-oceanBlue-700 mb-1">Kunci Jawaban Benar</span>
+                <div class="text-xs sm:text-sm text-slate-800 leading-relaxed">${keyDisplay}</div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-700 leading-relaxed">
+              <span class="font-extrabold text-emeraldAtlas-900">Pembahasan Kisi-Kisi:</span> ${formatRichText(q.explanation)}
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // BOOTSTRAP APLIKASI
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      setupLobbyControls();
+      setupExamControls();
+    });
+  </script>
+</body>
+</html>
